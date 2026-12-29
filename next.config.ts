@@ -1,12 +1,20 @@
 import type { NextConfig } from "next";
+import { normalizeBasePath } from "./lib/base-path";
+
+const basePath = normalizeBasePath(process.env.NEXT_PUBLIC_BASE_PATH);
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  output: "export",
+  ...(basePath ? { basePath } : {}),
+  trailingSlash: true,
+  images: {
+    unoptimized: true,
+  },
   experimental: {
     agentFeedback: true,
+    turbopackRustReactCompiler: true,
   },
-  cacheComponents: true,
-  partialPrefetching: true,
+  reactCompiler: true,
   turbopack: {
     rules: {
       "*.css": {

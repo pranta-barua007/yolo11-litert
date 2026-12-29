@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# copied runtime wasm assets (synced from node_modules/@litertjs/core/wasm)
+/public/wasm/
+
+# installed agent skills (restored from skills-lock.json via bunx --bun skills install)
+/.agents/skills/
