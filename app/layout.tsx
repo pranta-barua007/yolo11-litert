@@ -20,12 +20,43 @@ const geistMono = Geist_Mono({
 const THEME_INIT_SCRIPT = `(function(){try{var k="yolo-litert-theme";var t=localStorage.getItem(k);var d=t==="dark"||(t!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://pranta-barua007.github.io/yolo11-litert/"),
+  applicationName: "YOLO11 LiteRT",
   title: {
-    default: "YOLO11 LiteRT — Browser Vision Workbench",
+    default: "YOLO11 LiteRT | Browser Vision Workbench",
     template: "%s | YOLO11 LiteRT",
   },
   description:
-    "Real-time YOLO11 object detection, instance segmentation, and pose estimation running locally in your browser with Google LiteRT (WebGPU & WASM).",
+    "Real-time YOLO11 object detection, instance segmentation, and pose estimation running locally in your browser with Google LiteRT on WebGPU and WASM.",
+  keywords: [
+    "YOLO11",
+    "LiteRT",
+    "TFLite",
+    "WebGPU",
+    "WebAssembly",
+    "object detection",
+    "instance segmentation",
+    "pose estimation",
+    "FormCheck",
+  ],
+  authors: [{ name: "Pranta Barua", url: "https://github.com/pranta-barua007" }],
+  openGraph: {
+    type: "website",
+    siteName: "YOLO11 LiteRT",
+    title: "YOLO11 LiteRT | Browser Vision Workbench",
+    description:
+      "Real-time YOLO11 detection, segmentation, and 17-keypoint pose estimation running locally in your browser via WebGPU and WASM.",
+  },
+  twitter: {
+    card: "summary",
+    title: "YOLO11 LiteRT | Browser Vision Workbench",
+    description:
+      "Real-time YOLO11 detection, segmentation, and 17-keypoint pose estimation running locally in your browser via WebGPU and WASM.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export const viewport: Viewport = {

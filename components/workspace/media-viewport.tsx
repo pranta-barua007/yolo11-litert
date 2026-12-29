@@ -123,8 +123,10 @@ export function MediaViewport({
     <div
       ref={stageRef}
       className={cn(
-        "relative flex min-h-[420px] flex-1 items-center justify-center overflow-hidden bg-stage text-stage-foreground lg:min-h-[580px]",
-        isFullscreen ? "rounded-none border-0 p-4" : "rounded-2xl border border-border p-3 sm:p-5"
+        "relative flex min-h-[380px] flex-1 items-center justify-center overflow-hidden bg-stage text-stage-foreground lg:h-full lg:min-h-0",
+        isFullscreen
+          ? "rounded-none border-0 p-4"
+          : "rounded-2xl border border-border p-3 sm:p-5"
       )}
     >
       <input
@@ -291,8 +293,8 @@ export function MediaViewport({
               className={cn(
                 "block h-auto w-auto max-w-full rounded-lg object-contain",
                 isFullscreen
-                  ? "max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)]"
-                  : "max-h-[65vh] lg:max-h-[calc(100vh-12rem)]"
+                  ? "max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)]"
+                  : "max-h-[65vh] lg:max-h-[calc(100dvh-15rem)] xl:max-h-[calc(100dvh-12.5rem)]"
               )}
             />
           ) : imageSrc ? (
@@ -308,8 +310,8 @@ export function MediaViewport({
               className={cn(
                 "block h-auto w-auto max-w-full rounded-lg object-contain",
                 isFullscreen
-                  ? "max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)]"
-                  : "max-h-[65vh] lg:max-h-[calc(100vh-12rem)]"
+                  ? "max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)]"
+                  : "max-h-[65vh] lg:max-h-[calc(100dvh-15rem)] xl:max-h-[calc(100dvh-12.5rem)]"
               )}
             />
           ) : null}

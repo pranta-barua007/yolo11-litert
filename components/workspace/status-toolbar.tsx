@@ -165,11 +165,12 @@ export function StatusToolbar({
           },
         ];
 
-  const selectedCameraValue = realCameras.some(
-    (cam) => cam.deviceId === selectedCameraId
-  )
-    ? selectedCameraId
-    : null;
+  const selectedCameraValue =
+    realCameras.length > 0
+      ? realCameras.some((cam) => cam.deviceId === selectedCameraId)
+        ? selectedCameraId
+        : realCameras[0].deviceId
+      : null;
 
   const confidencePercent = Math.round(scoreThreshold * 100);
   const isCustomModel = activeModel.source === "custom";
@@ -268,7 +269,7 @@ export function StatusToolbar({
             <SelectTrigger
               size="sm"
               aria-label="Inference accelerator"
-              className="w-full md:w-[7.5rem]"
+              className="w-full md:w-36"
             >
               <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                 <span
@@ -451,17 +452,20 @@ export function StatusToolbar({
           </Select>
         </div>
 
-        <Separator orientation="vertical" className="hidden h-5 xl:block" />
+        <Separator
+          orientation="vertical"
+          className="hidden h-5 data-vertical:self-center xl:block"
+        />
 
-        <div className="flex flex-col gap-2.5 border-t border-border/60 pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between xl:flex-1 xl:flex-nowrap xl:border-t-0 xl:pt-0">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:max-w-xs xl:max-w-none xl:flex-none">
+        <div className="flex flex-col gap-2.5 border-t border-border/60 pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between xl:flex-1 xl:flex-nowrap xl:items-center xl:justify-between xl:gap-3 xl:border-t-0 xl:pt-0">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:max-w-xs xl:mx-auto xl:max-w-none xl:flex-none">
             <span
               id={confidenceLabelId}
-              className="shrink-0 text-xs font-medium text-muted-foreground"
+              className="shrink-0 text-xs leading-none font-medium text-muted-foreground"
             >
               Conf.
             </span>
-            <div className="min-w-28 flex-1 xl:w-28 xl:flex-none">
+            <div className="flex min-w-28 flex-1 items-center xl:w-28 xl:flex-none">
               <Slider
                 aria-labelledby={confidenceLabelId}
                 value={[confidencePercent]}
@@ -476,10 +480,15 @@ export function StatusToolbar({
                 }}
               />
             </div>
-            <span className="w-9 shrink-0 text-right font-mono text-xs font-medium tabular-nums text-foreground">
+            <span className="w-9 shrink-0 text-right font-mono text-xs leading-none font-medium tabular-nums text-foreground">
               {confidencePercent}%
             </span>
           </div>
+
+          <Separator
+            orientation="vertical"
+            className="hidden h-5 data-vertical:self-center xl:block"
+          />
 
           <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
             {runtimeState.status === "loading" ? (

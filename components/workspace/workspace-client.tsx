@@ -347,8 +347,8 @@ export function WorkspaceClient() {
         onScoreThresholdChange={handleScoreThresholdChange}
       />
 
-      <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
-        <aside className="order-2 flex flex-col lg:order-1 lg:col-span-4 xl:col-span-3">
+      <div className="grid flex-1 grid-cols-1 gap-4 lg:h-[calc(100dvh-12.5rem)] lg:min-h-[520px] lg:flex-none lg:grid-cols-12 xl:h-[calc(100dvh-10rem)]">
+        <aside className="order-2 flex min-h-0 flex-col lg:order-1 lg:col-span-4 lg:h-full xl:col-span-3">
           <DetectionsPanel
             mode={mode}
             detections={detections}
@@ -362,7 +362,7 @@ export function WorkspaceClient() {
 
         <section
           aria-label="Inference viewport"
-          className="order-1 flex flex-col lg:order-2 lg:col-span-8 xl:col-span-9"
+          className="order-1 flex min-h-0 flex-col lg:order-2 lg:col-span-8 lg:h-full xl:col-span-9"
         >
           <MediaViewport
             stageRef={stageRef}

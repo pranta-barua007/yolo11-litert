@@ -108,15 +108,18 @@ export function DetectionsPanel({
   };
 
   return (
-    <Card size="sm" className="flex h-full min-h-[340px] flex-col lg:max-h-[calc(100vh-12.5rem)] lg:min-h-[580px]">
-      <CardHeader className="border-b border-border">
-        <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+    <Card
+      size="sm"
+      className="flex h-full min-h-[320px] flex-col gap-0 py-0 lg:min-h-0"
+    >
+      <CardHeader className="flex items-center justify-between gap-2 border-b border-border py-3 [.border-b]:pb-3">
+        <CardTitle className="flex items-center gap-2 text-sm leading-none font-semibold">
           <span>Detections</span>
           <Badge variant="secondary" className="font-mono tabular-nums">
             {detections.length}
           </Badge>
         </CardTitle>
-        <CardAction>
+        <CardAction className="self-center">
           <Button
             type="button"
             variant="outline"
