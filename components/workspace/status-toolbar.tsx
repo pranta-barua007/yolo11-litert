@@ -97,6 +97,13 @@ function formatLoadingMessage(message: string): string {
   return message.replace(/\.{3}$/, "…");
 }
 
+function formatDurationMs(ms: number): string {
+  if (ms >= 1000) {
+    return `${(ms / 1000).toFixed(1)}s`;
+  }
+  return `${Math.round(ms)}ms`;
+}
+
 export function StatusToolbar({
   models,
   activeModel,
@@ -201,7 +208,7 @@ export function StatusToolbar({
   return (
     <section
       aria-label="Workspace controls"
-      className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-3.5 py-3 shadow-xs sm:px-4"
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 shadow-xs sm:px-3.5"
     >
       <div className="flex items-center justify-between gap-2 md:hidden">
         <div className="flex min-w-0 items-center gap-2">
@@ -218,6 +225,11 @@ export function StatusToolbar({
           <Badge variant="outline" className="shrink-0 font-mono text-[11px]">
             {accelerator === "webgpu" ? "WebGPU" : "WASM"}
           </Badge>
+          {runtimeState.status === "ready" && metrics ? (
+            <span className="hidden font-mono text-xs tabular-nums text-muted-foreground sm:inline">
+              {formatDurationMs(metrics.inferenceMs)}
+            </span>
+          ) : null}
         </div>
 
         <Button
@@ -233,17 +245,17 @@ export function StatusToolbar({
             data-icon="inline-start"
             aria-hidden="true"
           />
-          {optionsOpen ? "Hide Options" : "Show Options"}
+          {optionsOpen ? "Hide" : "Controls"}
         </Button>
       </div>
 
       <div
         className={cn(
-          "flex-col gap-3 md:flex md:flex-row md:flex-wrap md:items-center md:justify-between",
+          "flex-col gap-2.5 md:flex xl:flex-row xl:items-center xl:justify-between xl:gap-3",
           optionsOpen ? "flex" : "hidden"
         )}
       >
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-wrap md:items-center xl:flex-nowrap">
           <Select
             items={acceleratorItems}
             value={accelerator}
@@ -256,9 +268,9 @@ export function StatusToolbar({
             <SelectTrigger
               size="sm"
               aria-label="Inference accelerator"
-              className="w-36"
+              className="w-full md:w-[7.5rem]"
             >
-              <span className="flex min-w-0 items-center gap-2">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -269,10 +281,10 @@ export function StatusToolbar({
                 <HugeiconsIcon
                   icon={CpuIcon}
                   strokeWidth={2}
-                  className="text-muted-foreground"
+                  className="shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
-                <SelectValue />
+                <SelectValue className="block min-w-0 flex-1 truncate text-left" />
               </span>
             </SelectTrigger>
             <SelectContent align="start" alignItemWithTrigger={false}>
@@ -289,7 +301,7 @@ export function StatusToolbar({
             </SelectContent>
           </Select>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1.5 sm:col-span-2 md:col-span-1">
             <Select
               items={modelItems}
               value={selectedModelId}
@@ -302,9 +314,9 @@ export function StatusToolbar({
               <SelectTrigger
                 size="sm"
                 aria-label="YOLO11 model"
-                className="w-48 sm:w-56"
+                className="min-w-0 flex-1 md:w-44 xl:w-46"
               >
-                <SelectValue />
+                <SelectValue className="block min-w-0 flex-1 truncate text-left" />
               </SelectTrigger>
               <SelectContent
                 align="start"
@@ -357,17 +369,18 @@ export function StatusToolbar({
                     type="button"
                     variant="outline"
                     size="sm"
+                    aria-label="Add custom model"
                     onClick={onOpenAddModel}
+                    className="shrink-0 xl:size-8 xl:px-0"
                   />
                 }
               >
                 <HugeiconsIcon
                   icon={Add01Icon}
                   strokeWidth={2}
-                  data-icon="inline-start"
                   aria-hidden="true"
                 />
-                Add Model
+                <span className="xl:sr-only">Add Model</span>
               </TooltipTrigger>
               <TooltipContent>Upload a custom .tflite model</TooltipContent>
             </Tooltip>
@@ -409,16 +422,16 @@ export function StatusToolbar({
             <SelectTrigger
               size="sm"
               aria-label="Camera device"
-              className="w-44 sm:w-48"
+              className="w-full md:w-44 xl:w-42"
             >
-              <span className="flex min-w-0 items-center gap-1.5">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
                 <HugeiconsIcon
                   icon={Camera01Icon}
                   strokeWidth={2}
-                  className="text-muted-foreground"
+                  className="shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
-                <SelectValue />
+                <SelectValue className="block min-w-0 flex-1 truncate text-left" />
               </span>
             </SelectTrigger>
             <SelectContent align="start" alignItemWithTrigger={false}>
@@ -436,116 +449,123 @@ export function StatusToolbar({
               </SelectGroup>
             </SelectContent>
           </Select>
+        </div>
 
-          <Separator orientation="vertical" className="hidden h-5 xl:block" />
+        <Separator orientation="vertical" className="hidden h-5 xl:block" />
 
-          <div className="flex min-w-44 items-center gap-2.5 px-1">
+        <div className="flex flex-col gap-2.5 border-t border-border/60 pt-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between xl:flex-1 xl:flex-nowrap xl:border-t-0 xl:pt-0">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:max-w-xs xl:max-w-none xl:flex-none">
             <span
               id={confidenceLabelId}
               className="shrink-0 text-xs font-medium text-muted-foreground"
             >
-              Confidence
+              Conf.
             </span>
-            <Slider
-              aria-labelledby={confidenceLabelId}
-              value={[confidencePercent]}
-              min={Math.round(SCORE_THRESHOLD_MIN * 100)}
-              max={Math.round(SCORE_THRESHOLD_MAX * 100)}
-              step={Math.round(SCORE_THRESHOLD_STEP * 100)}
-              className="w-24 sm:w-28"
-              onValueChange={(next) => {
-                const value = Array.isArray(next) ? next[0] : next;
-                if (typeof value === "number" && Number.isFinite(value)) {
-                  onScoreThresholdChange(value / 100);
-                }
-              }}
-            />
+            <div className="min-w-28 flex-1 xl:w-28 xl:flex-none">
+              <Slider
+                aria-labelledby={confidenceLabelId}
+                value={[confidencePercent]}
+                min={Math.round(SCORE_THRESHOLD_MIN * 100)}
+                max={Math.round(SCORE_THRESHOLD_MAX * 100)}
+                step={Math.round(SCORE_THRESHOLD_STEP * 100)}
+                onValueChange={(next) => {
+                  const value = Array.isArray(next) ? next[0] : next;
+                  if (typeof value === "number" && Number.isFinite(value)) {
+                    onScoreThresholdChange(value / 100);
+                  }
+                }}
+              />
+            </div>
             <span className="w-9 shrink-0 text-right font-mono text-xs font-medium tabular-nums text-foreground">
               {confidencePercent}%
             </span>
           </div>
-        </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 md:justify-end">
-          {runtimeState.status === "loading" ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
-            >
-              <Spinner />
-              <span className="truncate">
-                {formatLoadingMessage(runtimeState.message)}
-              </span>
-            </div>
-          ) : runtimeState.status === "ready" ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2.5 rounded-full bg-muted/60 px-3 py-1 font-mono text-xs tabular-nums text-muted-foreground">
-                <span>
-                  FPS{" "}
-                  <span className="font-semibold text-foreground">
-                    {mode === "camera" ? fps : "—"}
-                  </span>
-                </span>
-                <span aria-hidden="true" className="h-3 w-px bg-border" />
-                <span>
-                  Inf.{" "}
-                  <span className="font-semibold text-foreground">
-                    {metrics ? `${Math.round(metrics.inferenceMs)}ms` : "—"}
-                  </span>
-                </span>
-                <span aria-hidden="true" className="h-3 w-px bg-border" />
-                <span>
-                  Warmup{" "}
-                  <span className="font-semibold text-foreground">
-                    {Math.round(runtimeState.warmupMs)}ms
-                  </span>
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
+            {runtimeState.status === "loading" ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground"
+              >
+                <Spinner />
+                <span className="truncate">
+                  {formatLoadingMessage(runtimeState.message)}
                 </span>
               </div>
+            ) : runtimeState.status === "ready" ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2 rounded-full bg-muted/60 px-2.5 py-1 font-mono text-xs tabular-nums text-muted-foreground">
+                  {mode === "camera" ? (
+                    <>
+                      <span>
+                        FPS{" "}
+                        <span className="font-semibold text-foreground">
+                          {fps}
+                        </span>
+                      </span>
+                      <span aria-hidden="true" className="h-3 w-px bg-border" />
+                    </>
+                  ) : null}
+                  <span>
+                    Inf{" "}
+                    <span className="font-semibold text-foreground">
+                      {metrics ? formatDurationMs(metrics.inferenceMs) : "—"}
+                    </span>
+                  </span>
+                  <span aria-hidden="true" className="h-3 w-px bg-border" />
+                  <span>
+                    Warmup{" "}
+                    <span className="font-semibold text-foreground">
+                      {formatDurationMs(runtimeState.warmupMs)}
+                    </span>
+                  </span>
+                </div>
 
-              <Badge
-                variant="outline"
-                className="gap-1.5 border-status-ready/30 bg-status-ready/10 text-status-ready"
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 rounded-full bg-status-ready"
-                />
-                Ready
-              </Badge>
-            </div>
-          ) : runtimeState.status === "error" ? (
-            <Badge variant="destructive">Load Error</Badge>
-          ) : (
-            <Badge variant="secondary">Initializing…</Badge>
-          )}
+                <Badge
+                  variant="outline"
+                  className="gap-1.5 border-status-ready/30 bg-status-ready/10 text-status-ready"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-status-ready"
+                  />
+                  Ready
+                </Badge>
+              </div>
+            ) : runtimeState.status === "error" ? (
+              <Badge variant="destructive">Load Error</Badge>
+            ) : (
+              <Badge variant="secondary">Initializing…</Badge>
+            )}
 
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span
-                  className="inline-flex rounded-4xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
-                  tabIndex={reloadDisabled ? 0 : undefined}
-                />
-              }
-            >
-              <Button
-                type="button"
-                variant="outline"
-                size="icon-sm"
-                disabled={reloadDisabled}
-                aria-label="Reload model"
-                onClick={onReloadModel}
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <span
+                    className="inline-flex rounded-4xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+                    tabIndex={reloadDisabled ? 0 : undefined}
+                  />
+                }
               >
-                <HugeiconsIcon
-                  icon={RefreshCwIcon}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{reloadTooltip}</TooltipContent>
-          </Tooltip>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon-sm"
+                  disabled={reloadDisabled}
+                  aria-label="Reload model"
+                  onClick={onReloadModel}
+                >
+                  <HugeiconsIcon
+                    icon={RefreshCwIcon}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{reloadTooltip}</TooltipContent>
+            </Tooltip>
+          </div>
         </div>
       </div>
 
@@ -558,7 +578,8 @@ export function StatusToolbar({
               <span className="font-medium text-foreground">
                 {activeModel.label}
               </span>{" "}
-              from browser cache and switch back to the default model.
+              from browser cache and custom model list. You can upload the
+              .tflite file again later.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -570,14 +591,7 @@ export function StatusToolbar({
                 void handleConfirmDelete();
               }}
             >
-              {isDeleting ? (
-                <>
-                  <Spinner data-icon="inline-start" />
-                  Deleting…
-                </>
-              ) : (
-                "Delete"
-              )}
+              {isDeleting ? "Deleting…" : "Delete Model"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

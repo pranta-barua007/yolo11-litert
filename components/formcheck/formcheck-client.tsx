@@ -313,30 +313,30 @@ export function FormCheckClient() {
       : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-      <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        <aside className="flex min-w-0 flex-col gap-4 lg:col-span-4 xl:col-span-3">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <span
-                className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-status-pose/15 text-status-pose"
-                aria-hidden="true"
-              >
-                <HugeiconsIcon
-                  icon={Dumbbell01Icon}
-                  strokeWidth={2}
-                  className="size-4"
-                />
-              </span>
-              <h1 className="text-2xl font-semibold tracking-tight text-balance text-foreground">
-                FormCheck AI
-              </h1>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Real-time exercise pose tracker with live joint angles and form
-              cues.
-            </p>
-          </div>
+    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 sm:gap-5 sm:px-6 sm:py-5">
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <span
+            className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-status-pose/15 text-status-pose"
+            aria-hidden="true"
+          >
+            <HugeiconsIcon
+              icon={Dumbbell01Icon}
+              strokeWidth={2}
+              className="size-4"
+            />
+          </span>
+          <h1 className="text-xl font-semibold tracking-tight text-balance text-foreground sm:text-2xl">
+            FormCheck AI
+          </h1>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Real-time exercise pose tracker with live joint angles and form cues.
+        </p>
+      </div>
+
+      <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+        <aside className="order-2 flex min-w-0 flex-col gap-4 lg:order-1 lg:col-span-4 xl:col-span-3">
 
           <ExercisePicker
             selectedExercise={selectedExercise}
@@ -374,7 +374,7 @@ export function FormCheckClient() {
 
         <section
           aria-label="Live pose camera stage"
-          className="flex min-w-0 flex-col gap-3 lg:col-span-8 xl:col-span-9"
+          className="order-1 flex min-w-0 flex-col gap-3 lg:order-2 lg:col-span-8 xl:col-span-9"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-border bg-card px-4 py-2.5">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -442,9 +442,9 @@ export function FormCheckClient() {
                   <SelectTrigger
                     size="sm"
                     aria-label="Select camera"
-                    className="max-w-52"
+                    className="w-44 max-w-full sm:w-52"
                   >
-                    <SelectValue />
+                    <SelectValue className="block min-w-0 flex-1 truncate text-left" />
                   </SelectTrigger>
                   <SelectContent align="end" alignItemWithTrigger={false}>
                     <SelectGroup>
@@ -502,7 +502,7 @@ export function FormCheckClient() {
 
           <div
             ref={stageRef}
-            className="relative flex aspect-video min-h-[22rem] w-full items-center justify-center overflow-hidden rounded-4xl bg-stage text-stage-foreground ring-1 ring-border"
+            className="relative flex aspect-[4/3] min-h-[19rem] w-full items-center justify-center overflow-hidden rounded-3xl bg-stage text-stage-foreground ring-1 ring-border sm:aspect-video sm:min-h-[22rem] sm:rounded-4xl"
           >
             <video
               ref={videoRef}
@@ -525,8 +525,13 @@ export function FormCheckClient() {
 
             {isStreaming ? (
               <>
-                {isFullscreen && selectedExercise ? (
-                  <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-3 rounded-3xl border border-border bg-background/85 px-4 py-2 text-foreground shadow-sm backdrop-blur-md">
+                {selectedExercise ? (
+                  <div
+                    className={cn(
+                      "pointer-events-none absolute top-3 left-3 items-center gap-3 rounded-3xl border border-border bg-background/85 px-3.5 py-2 text-foreground shadow-sm backdrop-blur-md",
+                      isFullscreen ? "flex" : "flex lg:hidden"
+                    )}
+                  >
                     <span className="font-mono text-2xl font-semibold leading-none tabular-nums">
                       {sessionState.repCount}
                     </span>
@@ -556,7 +561,8 @@ export function FormCheckClient() {
                       data-icon="inline-start"
                       aria-hidden="true"
                     />
-                    Stop Camera
+                    <span className="hidden sm:inline">Stop Camera</span>
+                    <span className="sm:hidden">Stop</span>
                   </Button>
                   <FullscreenButton
                     isFullscreen={isFullscreen}
@@ -564,8 +570,13 @@ export function FormCheckClient() {
                   />
                 </div>
 
-                {isFullscreen && selectedExercise && primaryViolation ? (
-                  <div className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center">
+                {selectedExercise && primaryViolation ? (
+                  <div
+                    className={cn(
+                      "pointer-events-none absolute inset-x-4 bottom-4 justify-center",
+                      isFullscreen ? "flex" : "flex lg:hidden"
+                    )}
+                  >
                     <div
                       role="status"
                       aria-live="polite"

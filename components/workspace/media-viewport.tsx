@@ -137,69 +137,76 @@ export function MediaViewport({
       />
 
       {mode !== "idle" ? (
-        <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
-          {mode === "image" ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={openFilePicker}
+        <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-center justify-between gap-2">
+          <div>
+            {isProcessing && mode === "image" ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-card/90 px-3 py-1.5 text-xs font-medium text-card-foreground shadow-sm backdrop-blur-sm"
               >
-                <HugeiconsIcon
-                  icon={Upload01Icon}
-                  strokeWidth={2}
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                />
-                Replace Image
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={onClearImage}
-              >
-                <HugeiconsIcon
-                  icon={Cancel01Icon}
-                  strokeWidth={2}
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                />
-                Clear Image
-              </Button>
-            </>
-          ) : (
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              onClick={onStopCamera}
-            >
-              <HugeiconsIcon
-                icon={StopIcon}
-                strokeWidth={2}
-                data-icon="inline-start"
-                aria-hidden="true"
-              />
-              Stop Camera
-            </Button>
-          )}
-          <FullscreenButton
-            isFullscreen={isFullscreen}
-            onToggle={onToggleFullscreen}
-          />
-        </div>
-      ) : null}
+                <Spinner />
+                <span>Analyzing…</span>
+              </div>
+            ) : null}
+          </div>
 
-      {isProcessing && mode === "image" ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="absolute top-3 left-3 z-20 inline-flex items-center gap-2 rounded-full bg-card/90 px-3 py-1.5 text-xs font-medium text-card-foreground shadow-sm backdrop-blur-sm"
-        >
-          <Spinner />
-          <span>Analyzing…</span>
+          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+            {mode === "image" ? (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  aria-label="Replace image"
+                  onClick={openFilePicker}
+                  className="px-2.5 sm:px-3"
+                >
+                  <HugeiconsIcon
+                    icon={Upload01Icon}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span className="hidden sm:inline">Replace Image</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  aria-label="Clear image"
+                  onClick={onClearImage}
+                  className="px-2.5 sm:px-3"
+                >
+                  <HugeiconsIcon
+                    icon={Cancel01Icon}
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  <span className="hidden sm:inline">Clear Image</span>
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                aria-label="Stop camera"
+                onClick={onStopCamera}
+              >
+                <HugeiconsIcon
+                  icon={StopIcon}
+                  strokeWidth={2}
+                  data-icon="inline-start"
+                  aria-hidden="true"
+                />
+                <span>Stop</span>
+              </Button>
+            )}
+            <FullscreenButton
+              isFullscreen={isFullscreen}
+              onToggle={onToggleFullscreen}
+            />
+          </div>
         </div>
       ) : null}
 
@@ -285,7 +292,7 @@ export function MediaViewport({
                 "block h-auto w-auto max-w-full rounded-lg object-contain",
                 isFullscreen
                   ? "max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)]"
-                  : "max-h-[62vh] lg:max-h-[calc(100vh-15rem)]"
+                  : "max-h-[65vh] lg:max-h-[calc(100vh-12rem)]"
               )}
             />
           ) : imageSrc ? (
@@ -302,7 +309,7 @@ export function MediaViewport({
                 "block h-auto w-auto max-w-full rounded-lg object-contain",
                 isFullscreen
                   ? "max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)]"
-                  : "max-h-[62vh] lg:max-h-[calc(100vh-15rem)]"
+                  : "max-h-[65vh] lg:max-h-[calc(100vh-12rem)]"
               )}
             />
           ) : null}
