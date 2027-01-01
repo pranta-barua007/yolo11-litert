@@ -7,8 +7,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { formatJointName } from "@/features/formcheck/format";
-import type { FormQuality, FormViolation } from "@/features/formcheck/types";
+import { formatJointName } from "@/features/formcheck/lib/format";
+import type { FormQuality, FormViolation } from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
 
 interface FormFeedbackProps {
@@ -65,7 +65,7 @@ export function FormFeedback({
       >
         <HugeiconsIcon icon={PauseIcon} strokeWidth={2} aria-hidden="true" />
         <AlertTitle>Set paused</AlertTitle>
-        <AlertDescription>
+        <AlertDescription className="text-pretty">
           Resume the set when ready to re-verify your starting posture.
         </AlertDescription>
       </Alert>
@@ -85,7 +85,7 @@ export function FormFeedback({
           aria-hidden="true"
         />
         <AlertTitle>Waiting for clear pose</AlertTitle>
-        <AlertDescription>
+        <AlertDescription className="text-pretty">
           Keep your working joints inside the frame so live angles stay tracked.
         </AlertDescription>
       </Alert>
@@ -139,7 +139,7 @@ export function FormFeedback({
       >
         <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} aria-hidden="true" />
         <AlertTitle>Incomplete range</AlertTitle>
-        <AlertDescription className="text-foreground/90">
+        <AlertDescription className="text-pretty text-foreground/90">
           {partialRepHint}
         </AlertDescription>
       </Alert>
@@ -159,7 +159,7 @@ export function FormFeedback({
         aria-hidden="true"
       />
       <AlertTitle>{goodConfig.label}</AlertTitle>
-      <AlertDescription className="text-foreground/90">
+      <AlertDescription className="text-pretty text-foreground/90">
         Solid alignment. Maintain a steady, controlled tempo.
       </AlertDescription>
     </Alert>
