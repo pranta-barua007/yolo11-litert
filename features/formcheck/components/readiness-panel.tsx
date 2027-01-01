@@ -25,7 +25,7 @@ import {
 import type {
   ExerciseDefinition,
   ReadinessReport,
-} from "@/features/formcheck/types";
+} from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
 
 interface ReadinessPanelProps {
@@ -51,7 +51,7 @@ export function ReadinessPanel({
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-sm font-medium text-foreground">
+        <CardTitle className="text-sm font-medium text-balance text-foreground">
           {exercise.name} Setup Check
         </CardTitle>
         <CardAction className="flex flex-wrap items-center gap-1.5">
@@ -97,7 +97,7 @@ export function ReadinessPanel({
                 ? "Hold steady"
                 : "Adjust position"}
           </AlertTitle>
-          <AlertDescription className="text-foreground/90">
+          <AlertDescription className="text-pretty text-foreground/90">
             {isCountdown
               ? "Begin your first rep when the countdown finishes."
               : readiness.primaryPrompt}
@@ -145,7 +145,7 @@ export function ReadinessPanel({
             type="button"
             size="sm"
             onClick={onSkipCountdown}
-            className="w-full"
+            className="w-full touch-manipulation"
           >
             <HugeiconsIcon
               icon={PlayIcon}
@@ -161,7 +161,7 @@ export function ReadinessPanel({
             variant="outline"
             size="sm"
             onClick={onOpenGuide}
-            className="w-full"
+            className="w-full touch-manipulation"
           >
             <HugeiconsIcon
               icon={BookOpen01Icon}
