@@ -134,10 +134,10 @@ const CUSTOMIZATION_MAP = [
       "Register new bundled .tflite files in BUILT_IN_MODELS or change default thresholds.",
   },
   {
-    file: "lib/yolo/formcheck.ts",
-    role: "Exercise definitions, joint angle triplets, rep thresholds, and posture rules",
+    file: "features/formcheck/exercises.ts",
+    role: "Exercise registry, visual setup guides, auto-side joint definitions, starting pose validation, and biomechanical rules",
     change:
-      "Add workouts to EXERCISES or tune depth and extension angle limits.",
+      "Add workouts to EXERCISES or tune starting posture checks, rep thresholds, and form cues.",
   },
   {
     file: "lib/litert/engine.ts",
@@ -308,18 +308,13 @@ export default function GuidePage() {
                   FormCheck AI
                 </Link>
                 , choose <strong>Squat</strong>, <strong>Push-up</strong>, or{" "}
-                <strong>Shoulder Press</strong>, and frame your side profile in
-                the camera. The pose state machine computes primary and
-                secondary joint angles from the 17 COCO keypoints, draws live
-                angle arcs on the canvas, counts completed reps across{" "}
-                <code translate="no" className="font-mono text-xs">
-                  down
-                </code>{" "}
-                and{" "}
-                <code translate="no" className="font-mono text-xs">
-                  up
-                </code>{" "}
-                phases, and scores form quality per repetition.
+                <strong>Shoulder Press</strong>, review the visual setup guide,
+                and start your webcam or upload a recorded workout video. The
+                trainer locks onto one athlete, auto-detects your left or right
+                profile, validates framing and starting posture before starting
+                a hands-free countdown, smooths live joint angles, emits audio
+                or spoken coaching cues, and builds a rep-by-rep post-set
+                debrief.
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <Link
