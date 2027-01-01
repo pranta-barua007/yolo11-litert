@@ -17,6 +17,7 @@ import {
   ArrowDown01Icon,
   BookOpen01Icon,
   Camera01Icon,
+  Cancel01Icon,
   CheckmarkCircle02Icon,
   Dumbbell01Icon,
   Film01Icon,
@@ -74,17 +75,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  createAthleteTrackerState,
-  lockAthleteAtPoint,
-  matchAthlete,
-} from "@/features/formcheck/athlete-tracker";
-import {
-  type AudioCapabilities,
-  type TrainerAudioCoach,
-  createTrainerAudioCoach,
-  getAudioCapabilities,
-} from "@/features/formcheck/audio";
 import { ActiveExerciseBar } from "@/features/formcheck/components/active-exercise-bar";
 import { ExerciseGuideDialog } from "@/features/formcheck/components/exercise-guide-dialog";
 import { ExercisePicker } from "@/features/formcheck/components/exercise-picker";
@@ -95,13 +85,24 @@ import { RepCounter } from "@/features/formcheck/components/rep-counter";
 import { SessionSummary } from "@/features/formcheck/components/session-summary";
 import { StageControlDock } from "@/features/formcheck/components/stage-control-dock";
 import {
+  createAthleteTrackerState,
+  lockAthleteAtPoint,
+  matchAthlete,
+} from "@/features/formcheck/lib/athlete-tracker";
+import {
+  type AudioCapabilities,
+  type TrainerAudioCoach,
+  createTrainerAudioCoach,
+  getAudioCapabilities,
+} from "@/features/formcheck/lib/audio";
+import {
   DEFAULT_AUDIO_MODE,
   LIVE_CAMERA_TIMING,
   RECORDED_VIDEO_TIMING,
-} from "@/features/formcheck/constants";
-import { EXERCISES } from "@/features/formcheck/exercises";
-import { clamp, formatSetDuration } from "@/features/formcheck/format";
-import { drawTrainerOverlay } from "@/features/formcheck/overlay";
+} from "@/features/formcheck/lib/constants";
+import { EXERCISES } from "@/features/formcheck/lib/exercises";
+import { clamp, formatSetDuration } from "@/features/formcheck/lib/format";
+import { drawTrainerOverlay } from "@/features/formcheck/lib/overlay";
 import {
   createSelectingState,
   finishSession,
@@ -110,7 +111,7 @@ import {
   skipCountdown,
   startCalibration,
   stepTrainerFrame,
-} from "@/features/formcheck/trainer";
+} from "@/features/formcheck/lib/trainer";
 import type {
   AthleteMatchResult,
   AudioMode,
@@ -119,12 +120,12 @@ import type {
   TrackedAthleteState,
   TrainerEvent,
   TrainerSessionState,
-} from "@/features/formcheck/types";
-import { validateWorkoutVideoFile } from "@/features/formcheck/video";
+} from "@/features/formcheck/lib/types";
+import { validateWorkoutVideoFile } from "@/features/formcheck/lib/video";
 import {
   type WakeLockController,
   createWakeLockController,
-} from "@/features/formcheck/wake-lock";
+} from "@/features/formcheck/lib/wake-lock";
 import { useCamera } from "@/hooks/use-camera";
 import { useFullscreen } from "@/hooks/use-fullscreen";
 import {
@@ -187,7 +188,7 @@ const PAUSE_COPY: Readonly<
   camera_stopped: {
     title: "Video source stopped",
     description:
-      "Restart your camera or upload a workout video to continue this set.",
+      "Restart your camera to continue this set, or finish to review your reps.",
   },
 };
 
@@ -1262,9 +1263,9 @@ export function FormCheckClient() {
         return;
       }
 
-      if (key === "g") {
+      if (key === "g" && selectedExerciseId !== null) {
         event.preventDefault();
-        setGuideExerciseId(selectedExerciseId ?? "squat");
+        setGuideExerciseId(selectedExerciseId);
       }
     };
 
@@ -1287,6 +1288,13 @@ export function FormCheckClient() {
   const currentAudioMeta = AUDIO_MODE_META[resolvedAudioMode];
   const nextAudioMeta =
     AUDIO_MODE_META[getNextAudioMode(resolvedAudioMode, audioCapabilities)];
+  const showMobileHeaderGuide =
+    selectedExercise !== null &&
+    sessionState.status !== "summary" &&
+    !(sessionState.status === "calibrating" && !hasActiveVideoSource);
+  const showDesktopTopBarGuide =
+    selectedExercise !== null &&
+    (sessionState.status === "active" || sessionState.status === "paused");
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 px-3 py-3 sm:px-6 lg:h-[calc(100dvh-3.5rem-1px)] lg:overflow-hidden lg:py-4">
@@ -1308,7 +1316,7 @@ export function FormCheckClient() {
             variant="outline"
             size="sm"
             onClick={() => setMobileExerciseDrawerOpen(true)}
-            className="min-w-0 max-w-52"
+            className="min-w-0 max-w-52 touch-manipulation"
           >
             <HugeiconsIcon
               icon={Dumbbell01Icon}
@@ -1327,13 +1335,14 @@ export function FormCheckClient() {
             />
           </Button>
 
-          {selectedExercise ? (
+          {showMobileHeaderGuide ? (
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
               aria-label={`Open ${selectedExercise.name} setup guide`}
               onClick={() => setGuideExerciseId(selectedExercise.id)}
+              className="touch-manipulation"
             >
               <HugeiconsIcon
                 icon={BookOpen01Icon}
@@ -1362,6 +1371,7 @@ export function FormCheckClient() {
             disabled={availableAudioModes.length <= 1}
             onClick={handleCycleAudioMode}
             aria-label={`Audio mode: ${currentAudioMeta.label}. Switch to ${nextAudioMeta.label}`}
+            className="touch-manipulation"
           >
             <HugeiconsIcon
               icon={currentAudioMeta.icon}
@@ -1376,6 +1386,7 @@ export function FormCheckClient() {
             size="icon-sm"
             onClick={() => setMobileSettingsDrawerOpen(true)}
             aria-label="Open session settings"
+            className="touch-manipulation"
           >
             <HugeiconsIcon
               icon={Settings02Icon}
@@ -1386,8 +1397,8 @@ export function FormCheckClient() {
         </div>
       </div>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-5">
-        <aside className="hidden min-h-0 min-w-0 flex-col gap-3 lg:col-span-4 lg:flex lg:overflow-y-auto lg:pr-0.5 xl:col-span-3">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+        <aside className="hidden min-h-0 min-w-0 flex-col gap-4 overscroll-contain lg:col-span-4 lg:flex lg:overflow-y-auto lg:pr-0.5 xl:col-span-3">
           {selectedExercise === null ? (
             <ExercisePicker
               selectedExerciseId={selectedExerciseId}
@@ -1398,7 +1409,6 @@ export function FormCheckClient() {
             <>
               <ActiveExerciseBar
                 exercise={selectedExercise}
-                onOpenGuide={() => setGuideExerciseId(selectedExercise.id)}
                 onSwitchExercise={handleChangeExercise}
               />
 
@@ -1446,24 +1456,44 @@ export function FormCheckClient() {
                 </>
               ) : null}
 
-              {(!hasActiveVideoSource &&
-                sessionState.status === "calibrating") ||
-              sessionState.status === "summary" ? (
+              {!hasActiveVideoSource &&
+              sessionState.status === "calibrating" ? (
                 <Card size="sm">
                   <CardHeader>
-                    <CardTitle className="text-sm font-medium text-foreground">
+                    <CardTitle className="text-sm font-medium text-balance text-foreground">
                       Camera & Framing Setup
                     </CardTitle>
-                    <CardDescription>
+                    <CardDescription className="text-pretty">
                       {selectedExercise.targetMuscles}
                     </CardDescription>
                   </CardHeader>
-                  <CardContent className="flex flex-col gap-2.5 text-xs text-muted-foreground">
-                    <p className="text-foreground">
-                      {selectedExercise.guide.cameraPlacement}
-                    </p>
-                    <p>{selectedExercise.guide.distanceHint}</p>
-                    <p>{selectedExercise.guide.startCue}</p>
+                  <CardContent>
+                    <dl className="flex flex-col gap-3 text-xs">
+                      <div className="flex flex-col gap-0.5">
+                        <dt className="font-medium text-foreground">
+                          Placement
+                        </dt>
+                        <dd className="text-pretty text-muted-foreground">
+                          {selectedExercise.guide.cameraPlacement}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        <dt className="font-medium text-foreground">
+                          Distance
+                        </dt>
+                        <dd className="text-pretty text-muted-foreground">
+                          {selectedExercise.guide.distanceHint}
+                        </dd>
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        <dt className="font-medium text-foreground">
+                          Starting posture
+                        </dt>
+                        <dd className="text-pretty text-muted-foreground">
+                          {selectedExercise.guide.startCue}
+                        </dd>
+                      </div>
+                    </dl>
                   </CardContent>
                   <CardFooter>
                     <Button
@@ -1471,7 +1501,7 @@ export function FormCheckClient() {
                       variant="outline"
                       size="sm"
                       onClick={() => setGuideExerciseId(selectedExercise.id)}
-                      className="w-full"
+                      className="w-full touch-manipulation"
                     >
                       <HugeiconsIcon
                         icon={BookOpen01Icon}
@@ -1492,7 +1522,7 @@ export function FormCheckClient() {
           aria-label="Workout coaching stage"
           className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 lg:col-span-8 xl:col-span-9"
         >
-          <div className="hidden shrink-0 items-center justify-between gap-3 rounded-full border border-border bg-card px-3 py-1.5 lg:flex">
+          <div className="hidden shrink-0 items-center justify-between gap-3 rounded-full border border-border bg-card px-3.5 py-2 lg:flex">
             <div className="flex min-w-0 items-center gap-2.5">
               <AudioModeToggleGroup
                 value={resolvedAudioMode}
@@ -1541,21 +1571,63 @@ export function FormCheckClient() {
                 </Select>
               ) : null}
 
-              {hasActiveVideoSource ? (
+              {showDesktopTopBarGuide ? (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Open ${selectedExercise.name} setup guide`}
+                        onClick={() => setGuideExerciseId(selectedExercise.id)}
+                        className="touch-manipulation"
+                      />
+                    }
+                  >
+                    <HugeiconsIcon
+                      icon={BookOpen01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    <span>Guide</span>
+                  </TooltipTrigger>
+                  <TooltipContent>Guide (G)</TooltipContent>
+                </Tooltip>
+              ) : null}
+
+              {mediaSourceKind === "camera" ? (
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={handleTriggerVideoUpload}
-                  disabled={runtimeState.status === "error"}
+                  onClick={handleStopCamera}
+                  className="touch-manipulation"
                 >
                   <HugeiconsIcon
-                    icon={Upload01Icon}
+                    icon={StopIcon}
                     strokeWidth={2}
                     data-icon="inline-start"
                     aria-hidden="true"
                   />
-                  <span>Upload Video</span>
+                  <span>Stop Camera</span>
+                </Button>
+              ) : mediaSourceKind === "file" ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCloseUploadedVideo}
+                  className="touch-manipulation"
+                >
+                  <HugeiconsIcon
+                    icon={Cancel01Icon}
+                    strokeWidth={2}
+                    data-icon="inline-start"
+                    aria-hidden="true"
+                  />
+                  <span>Close Video</span>
                 </Button>
               ) : null}
             </div>
@@ -1614,7 +1686,7 @@ export function FormCheckClient() {
           ) : null}
 
           {showSummaryView ? (
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               <SessionSummary
                 exercise={selectedExercise}
                 metrics={sessionState.metrics}
@@ -1692,6 +1764,7 @@ export function FormCheckClient() {
                       <HugeiconsIcon
                         icon={Film01Icon}
                         strokeWidth={2}
+                        data-icon="inline-start"
                         aria-hidden="true"
                       />
                       <span className="truncate">{uploadedVideo.name}</span>
@@ -1704,7 +1777,7 @@ export function FormCheckClient() {
                       variant="secondary"
                       size="xs"
                       onClick={handleSwitchBystander}
-                      className="bg-background/85 text-foreground backdrop-blur-md hover:bg-background"
+                      className="touch-manipulation bg-background/85 text-foreground backdrop-blur-md hover:bg-background"
                     >
                       <HugeiconsIcon
                         icon={UserGroupIcon}
@@ -1713,18 +1786,49 @@ export function FormCheckClient() {
                         aria-hidden="true"
                       />
                       <span>
-                        {bystanderCount}{" "}
-                        {bystanderCount === 1 ? "person" : "people"} ignored ·
-                        tap to switch
+                        Switch athlete ({bystanderCount} ignored)
                       </span>
                     </Button>
                   ) : null}
                 </div>
 
-                <div className="absolute top-3 right-3 flex items-center">
+                <div
+                  data-stage-controls="true"
+                  className="absolute top-3 right-3 flex items-center gap-1.5"
+                >
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant={mirrored ? "default" : "secondary"}
+                          size="icon-sm"
+                          aria-pressed={mirrored}
+                          aria-label={
+                            mirrored
+                              ? "Disable mirrored view"
+                              : "Enable mirrored view"
+                          }
+                          onClick={handleToggleMirror}
+                          className="touch-manipulation"
+                        />
+                      }
+                    >
+                      <HugeiconsIcon
+                        icon={FlipHorizontalIcon}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {mirrored ? "Mirror on (M)" : "Mirror off (M)"}
+                    </TooltipContent>
+                  </Tooltip>
+
                   <FullscreenButton
                     isFullscreen={isFullscreen}
                     onToggle={() => void toggleFullscreen()}
+                    className="touch-manipulation"
                   />
                 </div>
 
@@ -1746,6 +1850,7 @@ export function FormCheckClient() {
                       type="button"
                       size="lg"
                       onClick={handleSkipCountdown}
+                      className="touch-manipulation"
                     >
                       <HugeiconsIcon
                         icon={PlayIcon}
@@ -1762,15 +1867,19 @@ export function FormCheckClient() {
                   <div className="absolute inset-0 flex items-center justify-center bg-stage/55 p-4 pb-20 backdrop-blur-sm sm:p-6">
                     <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl border border-border bg-background/95 p-5 text-center text-foreground shadow-xl sm:p-6">
                       <div className="flex flex-col gap-1">
-                        <h2 className="text-lg font-semibold">
+                        <h2 className="text-lg font-semibold text-balance">
                           {PAUSE_COPY[sessionState.pauseReason].title}
                         </h2>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-pretty text-muted-foreground">
                           {PAUSE_COPY[sessionState.pauseReason].description}
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center justify-center gap-2">
-                        <Button type="button" onClick={handleResumeSet}>
+                      <div className="flex flex-wrap items-center justify-center gap-2.5">
+                        <Button
+                          type="button"
+                          onClick={handleResumeSet}
+                          className="touch-manipulation"
+                        >
                           <HugeiconsIcon
                             icon={PlayIcon}
                             strokeWidth={2}
@@ -1783,6 +1892,7 @@ export function FormCheckClient() {
                           type="button"
                           variant="outline"
                           onClick={handleFinishSet}
+                          className="touch-manipulation"
                         >
                           <HugeiconsIcon
                             icon={CheckmarkCircle02Icon}
@@ -1869,7 +1979,7 @@ export function FormCheckClient() {
                   <StageControlDock
                     mediaSourceKind={mediaSourceKind}
                     sessionStatus={sessionState.status}
-                    mirrored={mirrored}
+                    isFullscreen={isFullscreen}
                     isVideoPaused={isVideoPaused}
                     videoCurrentSec={videoCurrentSec}
                     videoDurationSec={videoDurationSec}
@@ -1880,7 +1990,6 @@ export function FormCheckClient() {
                     onStopCamera={handleStopCamera}
                     onPauseSet={handlePauseSet}
                     onFinishSet={handleFinishSet}
-                    onToggleMirror={handleToggleMirror}
                   />
                 </div>
               </>
@@ -1897,90 +2006,94 @@ export function FormCheckClient() {
                       aria-hidden="true"
                     />
                   </EmptyMedia>
-                  <EmptyTitle className="text-stage-foreground">
+                  <EmptyTitle className="text-balance text-stage-foreground">
                     {sessionState.status === "paused" && selectedExercise
                       ? `${selectedExercise.name} set paused`
                       : selectedExercise
                         ? `Ready to train ${selectedExercise.name}`
                         : "Start your coaching session"}
                   </EmptyTitle>
-                  <EmptyDescription className="text-stage-foreground/75">
+                  <EmptyDescription className="text-pretty text-stage-foreground/75">
                     {sessionState.status === "paused"
                       ? PAUSE_COPY[sessionState.pauseReason].description
                       : selectedExercise
-                        ? `${selectedExercise.guide.cameraPlacement} ${selectedExercise.guide.distanceHint}`
+                        ? "Start your camera or upload a clip to validate your stance."
                         : "Open your camera for live coaching or upload a recorded MP4, WebM, or MOV workout clip."}
                   </EmptyDescription>
                 </EmptyHeader>
 
                 <EmptyContent>
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <Button
-                      type="button"
-                      size="lg"
-                      onClick={() => void handleStartCamera()}
-                      disabled={runtimeState.status === "error"}
-                    >
-                      <HugeiconsIcon
-                        icon={Camera01Icon}
-                        strokeWidth={2}
-                        data-icon="inline-start"
-                        aria-hidden="true"
-                      />
-                      <span>
-                        {sessionState.status === "paused"
-                          ? "Resume Camera"
-                          : "Start Camera"}
-                      </span>
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="lg"
-                      onClick={handleTriggerVideoUpload}
-                      disabled={runtimeState.status === "error"}
-                    >
-                      <HugeiconsIcon
-                        icon={Upload01Icon}
-                        strokeWidth={2}
-                        data-icon="inline-start"
-                        aria-hidden="true"
-                      />
-                      <span>Upload Video</span>
-                    </Button>
-
+                  <div className="flex flex-wrap items-center justify-center gap-3">
                     {sessionState.status === "paused" ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="lg"
-                        onClick={handleFinishSet}
-                      >
-                        <HugeiconsIcon
-                          icon={CheckmarkCircle02Icon}
-                          strokeWidth={2}
-                          data-icon="inline-start"
-                          aria-hidden="true"
-                        />
-                        <span>Finish & Review</span>
-                      </Button>
-                    ) : selectedExercise ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="lg"
-                        onClick={() => setGuideExerciseId(selectedExercise.id)}
-                      >
-                        <HugeiconsIcon
-                          icon={BookOpen01Icon}
-                          strokeWidth={2}
-                          data-icon="inline-start"
-                          aria-hidden="true"
-                        />
-                        <span>Setup Guide</span>
-                      </Button>
-                    ) : null}
+                      <>
+                        <Button
+                          type="button"
+                          size="lg"
+                          onClick={() => void handleStartCamera()}
+                          disabled={runtimeState.status === "error"}
+                          className="touch-manipulation"
+                        >
+                          <HugeiconsIcon
+                            icon={Camera01Icon}
+                            strokeWidth={2}
+                            data-icon="inline-start"
+                            aria-hidden="true"
+                          />
+                          <span>Resume Camera</span>
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="lg"
+                          onClick={handleFinishSet}
+                          className="touch-manipulation"
+                        >
+                          <HugeiconsIcon
+                            icon={CheckmarkCircle02Icon}
+                            strokeWidth={2}
+                            data-icon="inline-start"
+                            aria-hidden="true"
+                          />
+                          <span>Finish & Review</span>
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button
+                          type="button"
+                          size="lg"
+                          onClick={() => void handleStartCamera()}
+                          disabled={runtimeState.status === "error"}
+                          className="touch-manipulation"
+                        >
+                          <HugeiconsIcon
+                            icon={Camera01Icon}
+                            strokeWidth={2}
+                            data-icon="inline-start"
+                            aria-hidden="true"
+                          />
+                          <span>Start Camera</span>
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="lg"
+                          onClick={handleTriggerVideoUpload}
+                          disabled={runtimeState.status === "error"}
+                          className="touch-manipulation"
+                        >
+                          <HugeiconsIcon
+                            icon={Upload01Icon}
+                            strokeWidth={2}
+                            data-icon="inline-start"
+                            aria-hidden="true"
+                          />
+                          <span>Upload Video</span>
+                        </Button>
+                      </>
+                    )}
                   </div>
 
                   {cameraError ? (
@@ -2026,12 +2139,12 @@ export function FormCheckClient() {
       >
         <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle>Choose Exercise</DrawerTitle>
-            <DrawerDescription>
+            <DrawerTitle className="text-balance">Choose Exercise</DrawerTitle>
+            <DrawerDescription className="text-pretty">
               Pick a movement or open its setup guide before starting your set.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="overflow-y-auto px-4 pt-3 pb-5">
+          <div className="overflow-y-auto overscroll-contain px-4 pt-3 pb-5">
             <ExercisePicker
               embedded
               selectedExerciseId={selectedExerciseId}
@@ -2055,12 +2168,12 @@ export function FormCheckClient() {
       >
         <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle>Session Settings</DrawerTitle>
-            <DrawerDescription>
+            <DrawerTitle className="text-balance">Session Settings</DrawerTitle>
+            <DrawerDescription className="text-pretty">
               Configure audio coaching, camera input, and video controls.
             </DrawerDescription>
           </DrawerHeader>
-          <div className="flex flex-col gap-4 overflow-y-auto px-4 pt-3 pb-5">
+          <div className="flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-5">
             <div className="flex flex-col gap-2">
               <span className="text-xs font-medium text-muted-foreground">
                 Audio Coaching
@@ -2118,6 +2231,7 @@ export function FormCheckClient() {
                 size="sm"
                 aria-pressed={mirrored}
                 onClick={handleToggleMirror}
+                className="touch-manipulation"
               >
                 <HugeiconsIcon
                   icon={FlipHorizontalIcon}
@@ -2131,63 +2245,130 @@ export function FormCheckClient() {
 
             <Separator />
 
-            <div className="grid grid-cols-2 gap-2">
-              {isCameraStreaming ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  onClick={() => {
-                    handleStopCamera();
-                    setMobileSettingsDrawerOpen(false);
-                  }}
-                >
-                  <HugeiconsIcon
-                    icon={StopIcon}
-                    strokeWidth={2}
-                    data-icon="inline-start"
-                    aria-hidden="true"
-                  />
-                  <span>Stop Camera</span>
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  size="lg"
-                  disabled={runtimeState.status === "error"}
-                  onClick={() => {
-                    setMobileSettingsDrawerOpen(false);
-                    void handleStartCamera();
-                  }}
-                >
-                  <HugeiconsIcon
-                    icon={Camera01Icon}
-                    strokeWidth={2}
-                    data-icon="inline-start"
-                    aria-hidden="true"
-                  />
-                  <span>Start Camera</span>
-                </Button>
-              )}
+            <div className="grid grid-cols-2 gap-2.5">
+              {mediaSourceKind === "camera" ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      handleStopCamera();
+                      setMobileSettingsDrawerOpen(false);
+                    }}
+                    className="touch-manipulation"
+                  >
+                    <HugeiconsIcon
+                      icon={StopIcon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    <span>Stop Camera</span>
+                  </Button>
 
-              <Button
-                type="button"
-                variant="secondary"
-                size="lg"
-                disabled={runtimeState.status === "error"}
-                onClick={() => {
-                  setMobileSettingsDrawerOpen(false);
-                  handleTriggerVideoUpload();
-                }}
-              >
-                <HugeiconsIcon
-                  icon={Upload01Icon}
-                  strokeWidth={2}
-                  data-icon="inline-start"
-                  aria-hidden="true"
-                />
-                <span>Upload Video</span>
-              </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    disabled={runtimeState.status === "error"}
+                    onClick={() => {
+                      setMobileSettingsDrawerOpen(false);
+                      handleTriggerVideoUpload();
+                    }}
+                    className="touch-manipulation"
+                  >
+                    <HugeiconsIcon
+                      icon={Upload01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    <span>Upload Video</span>
+                  </Button>
+                </>
+              ) : mediaSourceKind === "file" ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="lg"
+                    onClick={() => {
+                      handleCloseUploadedVideo();
+                      setMobileSettingsDrawerOpen(false);
+                    }}
+                    className="touch-manipulation"
+                  >
+                    <HugeiconsIcon
+                      icon={Cancel01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    <span>Close Video</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={runtimeState.status === "error"}
+                    onClick={() => {
+                      setMobileSettingsDrawerOpen(false);
+                      void handleStartCamera();
+                    }}
+                    className="touch-manipulation"
+                  >
+                    <HugeiconsIcon
+                      icon={Camera01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    <span>Start Camera</span>
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={runtimeState.status === "error"}
+                    onClick={() => {
+                      setMobileSettingsDrawerOpen(false);
+                      void handleStartCamera();
+                    }}
+                    className="touch-manipulation"
+                  >
+                    <HugeiconsIcon
+                      icon={Camera01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    <span>Start Camera</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="lg"
+                    disabled={runtimeState.status === "error"}
+                    onClick={() => {
+                      setMobileSettingsDrawerOpen(false);
+                      handleTriggerVideoUpload();
+                    }}
+                    className="touch-manipulation"
+                  >
+                    <HugeiconsIcon
+                      icon={Upload01Icon}
+                      strokeWidth={2}
+                      data-icon="inline-start"
+                      aria-hidden="true"
+                    />
+                    <span>Upload Video</span>
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         </DrawerContent>
@@ -2201,6 +2382,9 @@ export function FormCheckClient() {
           }
         }}
         exercise={guideExercise}
+        isAlreadySelected={
+          guideExercise !== null && guideExercise.id === selectedExerciseId
+        }
         onSelectExercise={handleSelectExercise}
       />
     </div>
