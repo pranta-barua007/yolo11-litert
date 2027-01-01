@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { FormCheckClient } from "@/components/formcheck/formcheck-client";
+import { FormCheckClient } from "@/features/formcheck/components/formcheck-client";
 
 export const metadata: Metadata = {
   title: "FormCheck AI",
   description:
-    "Real-time exercise repetition counter, live joint angle overlay, and posture coaching powered by YOLO11 Nano Pose running locally in your browser.",
+    "Real-time gym-trainer with per-exercise pose validation, single-athlete tracking, visual setup guides, live coaching cues, and recorded workout video analysis running locally in your browser.",
 };
 
 export default function FormCheckPage() {
