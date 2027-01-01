@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  CameraRotated01Icon,
   Cancel01Icon,
   CheckmarkCircle02Icon,
   PauseIcon,
@@ -23,6 +24,7 @@ interface StageControlDockProps {
   mediaSourceKind: "camera" | "file";
   sessionStatus: TrainerSessionState["status"];
   isFullscreen: boolean;
+  canSwitchCamera?: boolean;
   isVideoPaused: boolean;
   videoCurrentSec: number;
   videoDurationSec: number;
@@ -30,6 +32,7 @@ interface StageControlDockProps {
   onToggleVideoPlayback: () => void;
   onReplayVideo: () => void;
   onCloseVideo: () => void;
+  onSwitchCamera?: () => void;
   onStopCamera: () => void;
   onPauseSet: () => void;
   onFinishSet: () => void;
@@ -39,6 +42,7 @@ export function StageControlDock({
   mediaSourceKind,
   sessionStatus,
   isFullscreen,
+  canSwitchCamera = false,
   isVideoPaused,
   videoCurrentSec,
   videoDurationSec,
@@ -46,6 +50,7 @@ export function StageControlDock({
   onToggleVideoPlayback,
   onReplayVideo,
   onCloseVideo,
+  onSwitchCamera,
   onStopCamera,
   onPauseSet,
   onFinishSet,
@@ -284,8 +289,26 @@ export function StageControlDock({
     return (
       <div
         data-stage-controls="true"
-        className="pointer-events-auto flex items-center justify-center rounded-full border border-border bg-background/85 px-2.5 py-1.5 text-foreground shadow-lg backdrop-blur-md lg:hidden"
+        className="pointer-events-auto flex items-center justify-center gap-2 rounded-full border border-border bg-background/85 px-2.5 py-1.5 text-foreground shadow-lg backdrop-blur-md lg:hidden"
       >
+        {canSwitchCamera && onSwitchCamera ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onSwitchCamera}
+            className="touch-manipulation"
+          >
+            <HugeiconsIcon
+              icon={CameraRotated01Icon}
+              strokeWidth={2}
+              data-icon="inline-start"
+              aria-hidden="true"
+            />
+            <span>Flip</span>
+          </Button>
+        ) : null}
+
         <Button
           type="button"
           variant="secondary"
