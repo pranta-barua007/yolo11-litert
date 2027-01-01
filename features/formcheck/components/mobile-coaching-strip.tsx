@@ -8,10 +8,12 @@ import {
   PauseIcon,
   PlayIcon,
 } from "@hugeicons/core-free-icons";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { DepthGauge } from "@/features/formcheck/components/depth-gauge";
+import { REP_PHASE_META } from "@/features/formcheck/components/phase-meta";
 import { EXERCISE_LIST } from "@/features/formcheck/lib/exercises";
 import {
   CAMERA_ANGLE_LABEL,
@@ -22,7 +24,6 @@ import type {
   ExerciseId,
   FormQuality,
   ReadinessCheckId,
-  RepPhase,
   TrainerSessionState,
 } from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
@@ -45,23 +46,6 @@ const CHECK_SHORT_LABEL: Readonly<Record<ReadinessCheckId, string>> = {
   framing: "Framing",
   joints_visible: "Joints",
   starting_posture: "Posture",
-};
-
-const PHASE_META: Readonly<
-  Record<RepPhase, { readonly label: string; readonly className: string }>
-> = {
-  idle: {
-    label: "Ready",
-    className: "border-border bg-muted text-muted-foreground",
-  },
-  up: {
-    label: "Up",
-    className: "border-status-ready/30 bg-status-ready/15 text-status-ready",
-  },
-  down: {
-    label: "Down",
-    className: "border-status-pose/30 bg-status-pose/15 text-status-pose",
-  },
 };
 
 function getCompactStatusBanner(options: {
@@ -300,7 +284,7 @@ export function MobileCoachingStrip({
   if (sessionState.status === "active" || sessionState.status === "paused") {
     const isPaused = sessionState.status === "paused";
     const { metrics, activeSide } = sessionState;
-    const phaseMeta = PHASE_META[metrics.repPhase];
+    const phaseMeta = REP_PHASE_META[metrics.repPhase];
     const firstViolation = metrics.activeViolations[0] ?? null;
 
     const statusBanner = getCompactStatusBanner({
@@ -357,7 +341,7 @@ export function MobileCoachingStrip({
                 className={
                   isPaused
                     ? "border-status-warning/30 bg-status-warning/15 text-status-warning"
-                    : phaseMeta.className
+                    : phaseMeta.badgeClassName
                 }
               >
                 {isPaused ? "Paused" : phaseMeta.label}
@@ -373,32 +357,30 @@ export function MobileCoachingStrip({
           </div>
         </div>
 
-        <div
+        <Alert
           role="status"
           aria-live="polite"
-          className={cn(
-            "flex items-center gap-2 rounded-2xl border px-3 py-2 text-xs font-medium",
-            statusBanner.className
-          )}
+          className={cn("py-2.5", statusBanner.className)}
         >
           <HugeiconsIcon
             icon={statusBanner.icon}
             strokeWidth={2}
-            className="size-4 shrink-0"
             aria-hidden="true"
           />
-          <span className="min-w-0 flex-1 truncate text-foreground">
+          <AlertTitle className="truncate text-xs text-foreground">
             {statusBanner.text}
-          </span>
+          </AlertTitle>
           {statusBanner.angleBadge ? (
-            <Badge
-              variant="outline"
-              className="shrink-0 font-mono tabular-nums text-foreground"
-            >
-              {statusBanner.angleBadge}
-            </Badge>
+            <AlertAction className="top-2">
+              <Badge
+                variant="outline"
+                className="font-mono tabular-nums text-foreground"
+              >
+                {statusBanner.angleBadge}
+              </Badge>
+            </AlertAction>
           ) : null}
-        </div>
+        </Alert>
 
         <div className="grid grid-cols-2 gap-2.5">
           <Button
