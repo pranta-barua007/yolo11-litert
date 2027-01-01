@@ -40,7 +40,7 @@ export const RECORDED_VIDEO_TIMING: SessionTimingConfig = {
   countdownSeconds: 0,
 };
 
-export const DEFAULT_AUDIO_MODE: AudioMode = "chimes";
+export const DEFAULT_AUDIO_MODE: AudioMode = "voice";
 
 export const ALLOWED_VIDEO_MIME_TYPES = [
   "video/mp4",
