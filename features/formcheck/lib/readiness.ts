@@ -309,7 +309,7 @@ export function evaluateReadiness(
     isReady,
     activeSide,
     checks,
-    primaryPrompt: firstFailed ? firstFailed.guidance : "Hold steady...",
+    primaryPrompt: firstFailed ? firstFailed.guidance : "Hold steady…",
     holdProgress: isReady ? Math.min(1, Math.max(0, holdProgress)) : 0,
   };
 }
