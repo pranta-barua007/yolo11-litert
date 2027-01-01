@@ -12,11 +12,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { DepthGauge } from "@/features/formcheck/components/depth-gauge";
-import { EXERCISE_LIST } from "@/features/formcheck/exercises";
+import { EXERCISE_LIST } from "@/features/formcheck/lib/exercises";
 import {
   CAMERA_ANGLE_LABEL,
   formatSetDuration,
-} from "@/features/formcheck/format";
+} from "@/features/formcheck/lib/format";
 import type {
   ExerciseDefinition,
   ExerciseId,
@@ -24,7 +24,7 @@ import type {
   ReadinessCheckId,
   RepPhase,
   TrainerSessionState,
-} from "@/features/formcheck/types";
+} from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
 
 interface MobileCoachingStripProps {
@@ -155,32 +155,16 @@ export function MobileCoachingStrip({
               variant="outline"
               size="sm"
               onClick={() => onSelectExercise(exercise.id)}
-              className="h-9 min-w-0 px-2 text-xs font-medium"
+              className="h-9 min-w-0 touch-manipulation px-2 text-xs font-medium"
             >
               <span className="truncate">{exercise.name}</span>
             </Button>
           ))}
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-1">
-          <p className="min-w-0 truncate text-xs text-muted-foreground">
-            Tap a movement to start or review setup cues.
-          </p>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => onOpenGuide("squat")}
-          >
-            <HugeiconsIcon
-              icon={BookOpen01Icon}
-              strokeWidth={2}
-              data-icon="inline-start"
-              aria-hidden="true"
-            />
-            <span>Guide</span>
-          </Button>
-        </div>
+        <p className="px-1 text-xs text-muted-foreground">
+          Choose a movement to start pose validation.
+        </p>
       </div>
     );
   }
@@ -201,7 +185,7 @@ export function MobileCoachingStrip({
               {selectedExercise.name}
             </span>
           </div>
-          <p className="line-clamp-2 text-xs text-muted-foreground">
+          <p className="line-clamp-2 text-xs text-pretty text-muted-foreground">
             {selectedExercise.guide.cameraPlacement}
           </p>
         </div>
@@ -211,6 +195,7 @@ export function MobileCoachingStrip({
           variant="outline"
           size="sm"
           onClick={() => onOpenGuide(selectedExercise.id)}
+          className="shrink-0 touch-manipulation"
         >
           <HugeiconsIcon
             icon={BookOpen01Icon}
@@ -297,7 +282,7 @@ export function MobileCoachingStrip({
             type="button"
             size="sm"
             onClick={onSkipCountdown}
-            className="w-full"
+            className="w-full touch-manipulation"
           >
             <HugeiconsIcon
               icon={PlayIcon}
@@ -415,12 +400,13 @@ export function MobileCoachingStrip({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <Button
             type="button"
             variant={isPaused ? "default" : "outline"}
             size="lg"
             onClick={isPaused ? onResumeSet : onPauseSet}
+            className="touch-manipulation"
           >
             <HugeiconsIcon
               icon={isPaused ? PlayIcon : PauseIcon}
@@ -436,6 +422,7 @@ export function MobileCoachingStrip({
             variant={isPaused ? "outline" : "default"}
             size="lg"
             onClick={onFinishSet}
+            className="touch-manipulation"
           >
             <HugeiconsIcon
               icon={CheckmarkCircle02Icon}

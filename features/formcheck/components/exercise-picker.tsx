@@ -15,9 +15,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { EXERCISE_LIST } from "@/features/formcheck/exercises";
-import { CAMERA_ANGLE_LABEL } from "@/features/formcheck/format";
-import type { ExerciseId } from "@/features/formcheck/types";
+import { EXERCISE_LIST } from "@/features/formcheck/lib/exercises";
+import { CAMERA_ANGLE_LABEL } from "@/features/formcheck/lib/format";
+import type { ExerciseId } from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
 
 interface ExercisePickerProps {
@@ -52,7 +52,7 @@ export function ExercisePicker({
               type="button"
               aria-pressed={isSelected}
               onClick={() => onSelectExercise(exercise.id)}
-              className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-xl px-2.5 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
+              className="flex min-w-0 flex-1 touch-manipulation flex-col gap-1.5 rounded-xl px-2.5 py-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
             >
               <div className="flex min-w-0 items-center gap-2">
                 <span className="truncate text-sm font-medium text-foreground">
@@ -77,6 +77,7 @@ export function ExercisePicker({
                   <HugeiconsIcon
                     icon={Camera01Icon}
                     strokeWidth={2}
+                    data-icon="inline-start"
                     aria-hidden="true"
                   />
                   {CAMERA_ANGLE_LABEL[exercise.guide.cameraAngle]}
@@ -100,6 +101,7 @@ export function ExercisePicker({
                 size="sm"
                 aria-label={`Open ${exercise.name} setup guide`}
                 onClick={() => onOpenGuide(exercise.id)}
+                className="touch-manipulation"
               >
                 <HugeiconsIcon
                   icon={BookOpen01Icon}
@@ -123,7 +125,7 @@ export function ExercisePicker({
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-2 text-balance">
           <HugeiconsIcon
             icon={Dumbbell01Icon}
             strokeWidth={2}
@@ -132,7 +134,7 @@ export function ExercisePicker({
           />
           <span>Exercises</span>
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="text-pretty">
           Pick a movement or open its setup guide before starting your set.
         </CardDescription>
       </CardHeader>

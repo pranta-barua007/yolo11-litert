@@ -197,7 +197,7 @@ describe("readiness pose validation", () => {
     });
     assert.equal(ready.isReady, true);
     assert.equal(ready.activeSide, "right");
-    assert.equal(ready.primaryPrompt, "Hold steady...");
+    assert.equal(ready.primaryPrompt, "Hold steady…");
     assert.equal(ready.holdProgress, 0.5);
 
     const tooFar = makeDetection(

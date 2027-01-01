@@ -1,5 +1,5 @@
-import { clamp } from "@/features/formcheck/format";
-import type { ExerciseDefinition } from "@/features/formcheck/types";
+import { clamp } from "@/features/formcheck/lib/format";
+import type { ExerciseDefinition } from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
 
 interface DepthGaugeProps {

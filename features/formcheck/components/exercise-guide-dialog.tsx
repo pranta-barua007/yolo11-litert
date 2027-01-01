@@ -20,17 +20,18 @@ import { Separator } from "@/components/ui/separator";
 import {
   CAMERA_ANGLE_LABEL,
   formatJointName,
-} from "@/features/formcheck/format";
+} from "@/features/formcheck/lib/format";
 import type {
   ExerciseDefinition,
   ExerciseId,
   FormRule,
-} from "@/features/formcheck/types";
+} from "@/features/formcheck/lib/types";
 
 interface ExerciseGuideDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   exercise: ExerciseDefinition | null;
+  isAlreadySelected?: boolean;
   onSelectExercise?: (exerciseId: ExerciseId) => void;
 }
 
@@ -563,6 +564,7 @@ export function ExerciseGuideDialog({
   open,
   onOpenChange,
   exercise,
+  isAlreadySelected = false,
   onSelectExercise,
 }: ExerciseGuideDialogProps) {
   return (
@@ -572,7 +574,7 @@ export function ExerciseGuideDialog({
           <>
             <DialogHeader>
               <div className="flex flex-wrap items-center gap-2 pr-8">
-                <DialogTitle className="flex items-center gap-2 text-lg">
+                <DialogTitle className="flex items-center gap-2 text-lg text-balance">
                   <HugeiconsIcon
                     icon={Dumbbell01Icon}
                     strokeWidth={2}
@@ -585,13 +587,16 @@ export function ExerciseGuideDialog({
                   <HugeiconsIcon
                     icon={Camera01Icon}
                     strokeWidth={2}
+                    data-icon="inline-start"
                     aria-hidden="true"
                   />
                   {CAMERA_ANGLE_LABEL[exercise.guide.cameraAngle]}
                 </Badge>
                 <Badge variant="outline">{exercise.targetMuscles}</Badge>
               </div>
-              <DialogDescription>{exercise.description}</DialogDescription>
+              <DialogDescription className="text-pretty">
+                {exercise.description}
+              </DialogDescription>
             </DialogHeader>
 
             <div className="flex flex-col gap-5">
@@ -714,13 +719,14 @@ export function ExerciseGuideDialog({
             </div>
 
             <DialogFooter showCloseButton>
-              {onSelectExercise ? (
+              {onSelectExercise && !isAlreadySelected ? (
                 <Button
                   type="button"
                   onClick={() => {
                     onSelectExercise(exercise.id);
                     onOpenChange(false);
                   }}
+                  className="touch-manipulation"
                 >
                   <HugeiconsIcon
                     icon={Dumbbell01Icon}
