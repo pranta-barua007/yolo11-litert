@@ -10,12 +10,12 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { DepthGauge } from "@/features/formcheck/components/depth-gauge";
-import { formatSetDuration } from "@/features/formcheck/format";
+import { formatSetDuration } from "@/features/formcheck/lib/format";
 import type {
   BodySide,
   ExerciseDefinition,
   RepPhase,
-} from "@/features/formcheck/types";
+} from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
 
 interface RepCounterProps {
