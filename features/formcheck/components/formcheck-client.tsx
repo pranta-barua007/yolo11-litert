@@ -385,6 +385,16 @@ export function FormCheckClient() {
     void toggleFullscreen();
   }, [toggleFullscreen]);
 
+  const handleSwitchCamera = useCallback(() => {
+    const available = getRealCameras(cameras);
+    if (available.length <= 1) return;
+    const currentIndex = available.findIndex(
+      (camera) => camera.deviceId === selectedDeviceId
+    );
+    const nextCamera = available[(currentIndex + 1) % available.length];
+    selectCamera(nextCamera.deviceId);
+  }, [cameras, selectCamera, selectedDeviceId]);
+
   const selectedExerciseId: ExerciseId | null =
     sessionState.status === "selecting" ? null : sessionState.exerciseId;
   const selectedExercise = selectedExerciseId
@@ -433,7 +443,7 @@ export function FormCheckClient() {
     (sessionState.status === "active" || sessionState.status === "paused");
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-3 px-3 py-3 sm:px-6 lg:h-[calc(100dvh-3.5rem-1px)] lg:overflow-hidden lg:py-4">
+    <div className="mx-auto flex h-[calc(100dvh-3.5rem-1px)] w-full max-w-7xl flex-col gap-3 overflow-y-auto px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 lg:overflow-hidden lg:py-4">
       <h1 className="sr-only">FormCheck AI</h1>
 
       <input
@@ -458,7 +468,7 @@ export function FormCheckClient() {
         onOpenSettingsDrawer={() => setMobileSettingsDrawerOpen(true)}
       />
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 lg:grid lg:grid-cols-12 lg:gap-5">
         <CoachingSidebar
           sessionState={sessionState}
           selectedExerciseId={selectedExerciseId}
@@ -594,7 +604,7 @@ export function FormCheckClient() {
             ref={stageRef}
             onClick={handleStageClick}
             className={cn(
-              "relative flex aspect-[4/3] min-h-56 w-full items-center justify-center overflow-hidden rounded-3xl bg-stage text-stage-foreground ring-1 ring-border sm:aspect-video sm:rounded-4xl lg:aspect-auto lg:min-h-0 lg:flex-1",
+              "relative flex min-h-56 w-full flex-1 items-center justify-center overflow-hidden rounded-3xl bg-stage text-stage-foreground ring-1 ring-border sm:rounded-4xl lg:min-h-0",
               showSummaryView && "hidden"
             )}
           >
@@ -663,6 +673,7 @@ export function FormCheckClient() {
                     mediaSourceKind={mediaSourceKind}
                     sessionStatus={sessionState.status}
                     isFullscreen={isFullscreen}
+                    canSwitchCamera={realCameras.length > 1}
                     isVideoPaused={isVideoPaused}
                     videoCurrentSec={videoCurrentSec}
                     videoDurationSec={videoDurationSec}
@@ -670,6 +681,7 @@ export function FormCheckClient() {
                     onToggleVideoPlayback={togglePlayback}
                     onReplayVideo={replay}
                     onCloseVideo={handleCloseUploadedVideo}
+                    onSwitchCamera={handleSwitchCamera}
                     onStopCamera={handleStopCamera}
                     onPauseSet={handlePauseSet}
                     onFinishSet={handleFinishSet}
