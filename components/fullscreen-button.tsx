@@ -4,6 +4,7 @@ import {
   Minimize01Icon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import {
   Tooltip,
   TooltipContent,
@@ -13,12 +14,14 @@ import {
 interface FullscreenButtonProps {
   isFullscreen: boolean;
   onToggle: () => void;
+  shortcut?: string;
   className?: string;
 }
 
 export function FullscreenButton({
   isFullscreen,
   onToggle,
+  shortcut,
   className,
 }: FullscreenButtonProps) {
   const label = isFullscreen ? "Exit fullscreen" : "Enter fullscreen";
@@ -43,7 +46,10 @@ export function FullscreenButton({
           aria-hidden="true"
         />
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>
+        {label}
+        {shortcut ? <Kbd>{shortcut}</Kbd> : null}
+      </TooltipContent>
     </Tooltip>
   );
 }
