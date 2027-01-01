@@ -1,3 +1,4 @@
+import { Progress } from "@/components/ui/progress";
 import { clamp } from "@/features/formcheck/lib/format";
 import type { ExerciseDefinition } from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
@@ -54,29 +55,23 @@ export function DepthGauge({ exercise, primaryAngle }: DepthGaugeProps) {
         </span>
       </div>
 
-      <div
-        role="progressbar"
-        aria-label={`${exercise.primaryJoint.label} range of motion`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={progressPercent}
-        className="relative h-2.5 w-full overflow-hidden rounded-full bg-muted"
-      >
-        <div
-          style={{ width: `${progressPercent}%` }}
+      <div className="relative">
+        <Progress
+          value={progressPercent}
+          aria-label={`${exercise.primaryJoint.label} range of motion`}
           className={cn(
-            "h-full rounded-full transition-[width,background-color] duration-75 motion-reduce:transition-none",
+            "**:data-[slot=progress-track]:h-2.5 **:data-[slot=progress-indicator]:duration-75 **:data-[slot=progress-indicator]:motion-reduce:transition-none",
             targetReached
-              ? "bg-status-ready"
+              ? "**:data-[slot=progress-indicator]:bg-status-ready"
               : inProgressZone
-                ? "bg-primary"
-                : "bg-foreground/35"
+                ? "**:data-[slot=progress-indicator]:bg-primary"
+                : "**:data-[slot=progress-indicator]:bg-foreground/35"
           )}
         />
         <span
           aria-hidden="true"
           style={{ left: `${Math.round(partialRatio * 100)}%` }}
-          className="absolute inset-y-0 w-0.5 bg-background/80"
+          className="pointer-events-none absolute inset-y-0 w-0.5 bg-background/80"
         />
       </div>
 

@@ -39,14 +39,16 @@ export interface StartPoseRequirement {
   readonly instruction: string;
 }
 
-export interface FormRule {
+export type FormRuleBounds =
+  | { readonly minAngle: number; readonly maxAngle?: number }
+  | { readonly minAngle?: number; readonly maxAngle: number };
+
+export type FormRule = FormRuleBounds & {
   readonly joint: string;
   readonly phase: "any" | "up" | "down";
-  readonly minAngle?: number;
-  readonly maxAngle?: number;
   readonly severity: FormSeverity;
   readonly message: string;
-}
+};
 
 export interface ExerciseGuide {
   readonly cameraAngle: CameraAngle;

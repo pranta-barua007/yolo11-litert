@@ -18,6 +18,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "@/components/ui/item";
+import {
   Progress,
   ProgressLabel,
   ProgressValue,
@@ -28,25 +36,25 @@ import type {
 } from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
 
-interface ReadinessPanelProps {
-  exercise: ExerciseDefinition;
-  status: "calibrating" | "countdown";
-  readiness: ReadinessReport;
-  secondsRemaining?: number;
-  onSkipCountdown?: () => void;
-  onOpenGuide: () => void;
-}
+type ReadinessPanelProps =
+  | {
+      exercise: ExerciseDefinition;
+      status: "calibrating";
+      readiness: ReadinessReport;
+      onOpenGuide: () => void;
+    }
+  | {
+      exercise: ExerciseDefinition;
+      status: "countdown";
+      readiness: ReadinessReport;
+      secondsRemaining: number;
+      onSkipCountdown: () => void;
+    };
 
-export function ReadinessPanel({
-  exercise,
-  status,
-  readiness,
-  secondsRemaining,
-  onSkipCountdown,
-  onOpenGuide,
-}: ReadinessPanelProps) {
+export function ReadinessPanel(props: ReadinessPanelProps) {
+  const { exercise, readiness } = props;
   const holdPercent = Math.round(readiness.holdProgress * 100);
-  const isCountdown = status === "countdown";
+  const isCountdown = props.status === "countdown";
 
   return (
     <Card size="sm">
@@ -69,7 +77,7 @@ export function ReadinessPanel({
             )}
           >
             {isCountdown
-              ? `Starting in ${secondsRemaining ?? 1}…`
+              ? `Starting in ${props.secondsRemaining}…`
               : "Validating Pose"}
           </Badge>
         </CardAction>
@@ -111,40 +119,47 @@ export function ReadinessPanel({
           <ProgressValue className="text-xs font-mono" />
         </Progress>
 
-        <ul className="flex flex-col gap-2">
+        <ItemGroup>
           {readiness.checks.map((check) => (
-            <li
+            <Item
               key={check.id}
-              className="flex items-start gap-2.5 rounded-2xl border border-border bg-muted/30 px-3 py-2 text-xs"
+              role="listitem"
+              variant="muted"
+              size="xs"
+              className="flex-nowrap items-start border-border py-2"
             >
-              <HugeiconsIcon
-                icon={check.passed ? CheckmarkCircle02Icon : Alert02Icon}
-                strokeWidth={2}
+              <ItemMedia
+                variant="icon"
                 className={cn(
-                  "mt-0.5 size-4 shrink-0",
+                  "mt-0.5",
                   check.passed
                     ? "text-status-ready"
                     : "text-muted-foreground"
                 )}
-                aria-hidden="true"
-              />
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-medium text-foreground">
-                  {check.label}
-                </span>
-                <span className="text-muted-foreground">{check.guidance}</span>
-              </div>
-            </li>
+              >
+                <HugeiconsIcon
+                  icon={check.passed ? CheckmarkCircle02Icon : Alert02Icon}
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
+              </ItemMedia>
+              <ItemContent className="min-w-0">
+                <ItemTitle className="text-xs">{check.label}</ItemTitle>
+                <ItemDescription className="text-xs">
+                  {check.guidance}
+                </ItemDescription>
+              </ItemContent>
+            </Item>
           ))}
-        </ul>
+        </ItemGroup>
       </CardContent>
 
       <CardFooter className="flex flex-wrap items-center gap-2">
-        {isCountdown && onSkipCountdown ? (
+        {props.status === "countdown" ? (
           <Button
             type="button"
             size="sm"
-            onClick={onSkipCountdown}
+            onClick={props.onSkipCountdown}
             className="w-full touch-manipulation"
           >
             <HugeiconsIcon
@@ -160,7 +175,7 @@ export function ReadinessPanel({
             type="button"
             variant="outline"
             size="sm"
-            onClick={onOpenGuide}
+            onClick={props.onOpenGuide}
             className="w-full touch-manipulation"
           >
             <HugeiconsIcon

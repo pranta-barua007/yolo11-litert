@@ -33,3 +33,42 @@ export function validateWorkoutVideoFile(file: VideoFileLike): string | null {
 
   return null;
 }
+
+export function mapClientPointToVideoCoords(
+  video: Pick<
+    HTMLVideoElement,
+    "videoWidth" | "videoHeight" | "getBoundingClientRect"
+  >,
+  clientX: number,
+  clientY: number,
+  mirrored: boolean
+): { readonly x: number; readonly y: number } | null {
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  if (vw <= 0 || vh <= 0) return null;
+
+  const rect = video.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return null;
+
+  const scale = Math.min(rect.width / vw, rect.height / vh);
+  const renderedWidth = vw * scale;
+  const renderedHeight = vh * scale;
+  const offsetX = (rect.width - renderedWidth) * 0.5;
+  const offsetY = (rect.height - renderedHeight) * 0.5;
+
+  const localX = clientX - rect.left - offsetX;
+  const localY = clientY - rect.top - offsetY;
+  if (
+    localX < 0 ||
+    localX > renderedWidth ||
+    localY < 0 ||
+    localY > renderedHeight
+  ) {
+    return null;
+  }
+
+  const rawVideoX = localX / scale;
+  const videoY = localY / scale;
+  const videoX = mirrored ? vw - rawVideoX : rawVideoX;
+  return { x: videoX, y: videoY };
+}

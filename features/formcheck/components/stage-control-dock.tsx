@@ -8,6 +8,7 @@ import {
   StopIcon,
 } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
+import { Kbd } from "@/components/ui/kbd";
 import { Slider } from "@/components/ui/slider";
 import {
   Tooltip,
@@ -112,7 +113,8 @@ export function StageControlDock({
                 />
               </TooltipTrigger>
               <TooltipContent>
-                {isVideoPaused ? "Play video (Space)" : "Pause video (Space)"}
+                {isVideoPaused ? "Play video" : "Pause video"}{" "}
+                <Kbd>Space</Kbd>
               </TooltipContent>
             </Tooltip>
 
@@ -182,7 +184,9 @@ export function StageControlDock({
                   />
                   <span>Pause</span>
                 </TooltipTrigger>
-                <TooltipContent>Pause set (Space)</TooltipContent>
+                <TooltipContent>
+                  Pause set <Kbd>Space</Kbd>
+                </TooltipContent>
               </Tooltip>
 
               <Tooltip>
@@ -243,7 +247,9 @@ export function StageControlDock({
             />
             <span>Pause</span>
           </TooltipTrigger>
-          <TooltipContent>Pause set (Space)</TooltipContent>
+          <TooltipContent>
+            Pause set <Kbd>Space</Kbd>
+          </TooltipContent>
         </Tooltip>
 
         <Tooltip>

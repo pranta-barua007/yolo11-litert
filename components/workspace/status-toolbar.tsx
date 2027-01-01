@@ -4,7 +4,6 @@ import { useId, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Add01Icon,
-  Camera01Icon,
   CpuIcon,
   Delete02Icon,
   RefreshCwIcon,
@@ -24,6 +23,7 @@ import type {
   ModelRuntimeState,
 } from "@/lib/yolo/types";
 import { cn } from "@/lib/utils";
+import { CameraSelect } from "@/components/camera-select";
 import { CapabilityBadge } from "@/components/capability-badge";
 import {
   AlertDialog,
@@ -151,27 +151,6 @@ export function StatusToolbar({
     label: model.label,
   }));
 
-  const realCameras = cameras.filter((cam) => cam.deviceId.length > 0);
-  const cameraItems =
-    realCameras.length > 0
-      ? realCameras.map((cam) => ({
-          value: cam.deviceId,
-          label: cam.label,
-        }))
-      : [
-          {
-            value: null,
-            label: cameras.length > 0 ? "Default camera" : "No cameras found",
-          },
-        ];
-
-  const selectedCameraValue =
-    realCameras.length > 0
-      ? realCameras.some((cam) => cam.deviceId === selectedCameraId)
-        ? selectedCameraId
-        : realCameras[0].deviceId
-      : null;
-
   const confidencePercent = Math.round(scoreThreshold * 100);
   const isCustomModel = activeModel.source === "custom";
   const reloadDisabled =
@@ -184,16 +163,6 @@ export function StatusToolbar({
       : runtimeState.status === "loading"
         ? "Model is loading…"
         : "Force reload model weights";
-
-  const handleCameraMenuOpen = (open: boolean) => {
-    if (!open) return;
-    const needsLabels =
-      realCameras.length === 0 ||
-      realCameras.every((cam) => /^Camera \d+$/.test(cam.label));
-    if (needsLabels) {
-      void onRefreshCameras(true);
-    }
-  };
 
   const handleConfirmDelete = async () => {
     if (!isCustomModel || isDeleting) return;
@@ -410,46 +379,19 @@ export function StatusToolbar({
             ) : null}
           </div>
 
-          <Select
-            items={cameraItems}
-            value={selectedCameraValue}
-            onOpenChange={handleCameraMenuOpen}
-            onValueChange={(next) => {
-              if (typeof next === "string" && next.length > 0) {
-                onSelectCamera(next);
-              }
-            }}
-          >
-            <SelectTrigger
-              size="sm"
-              aria-label="Camera device"
-              className="w-full md:w-44 xl:w-42"
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden">
-                <HugeiconsIcon
-                  icon={Camera01Icon}
-                  strokeWidth={2}
-                  className="shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <SelectValue className="block min-w-0 flex-1 truncate text-left" />
-              </span>
-            </SelectTrigger>
-            <SelectContent align="start" alignItemWithTrigger={false}>
-              <SelectGroup>
-                <SelectLabel>Camera</SelectLabel>
-                {cameraItems.map((item) => (
-                  <SelectItem
-                    key={item.value ?? "default-camera"}
-                    value={item.value}
-                    disabled={item.value === null}
-                  >
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          <CameraSelect
+            cameras={cameras}
+            selectedDeviceId={selectedCameraId}
+            onSelectCamera={onSelectCamera}
+            onRefreshCameras={onRefreshCameras}
+            size="sm"
+            align="start"
+            showIcon
+            showGroupLabel
+            showEmptyPlaceholder
+            ariaLabel="Camera device"
+            triggerClassName="w-full md:w-44 xl:w-42"
+          />
         </div>
 
         <Separator

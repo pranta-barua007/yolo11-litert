@@ -546,6 +546,345 @@ function stepCountdown(
   };
 }
 
+interface RepAttemptState {
+  readonly repStartMs: number | null;
+  readonly repMinAngle: number | null;
+  readonly repMaxAngle: number | null;
+  readonly repWorstQuality: FormQuality;
+  readonly repFeedback: readonly string[];
+  readonly attemptExtremeAngle: number | null;
+}
+
+interface RepPhaseTransition {
+  readonly nextPhase: RepPhase;
+  readonly attempt: RepAttemptState;
+  readonly completedDurationMs: number | null;
+  readonly partialRepTriggered: boolean;
+}
+
+interface CompletedRepUpdate {
+  readonly repCount: number;
+  readonly goodRepCount: number;
+  readonly repHistory: readonly RepRecord[];
+  readonly formScore: number;
+  readonly attempt: RepAttemptState;
+  readonly event: Extract<TrainerEvent, { type: "rep_completed" }>;
+}
+
+function beginRepAttempt(primaryAngle: number, nowMs: number): RepAttemptState {
+  return {
+    repStartMs: nowMs,
+    repMinAngle: primaryAngle,
+    repMaxAngle: primaryAngle,
+    repWorstQuality: "good",
+    repFeedback: [],
+    attemptExtremeAngle: null,
+  };
+}
+
+function clearRepAttempt(
+  attemptExtremeAngle: number | null = null
+): RepAttemptState {
+  return {
+    repStartMs: null,
+    repMinAngle: null,
+    repMaxAngle: null,
+    repWorstQuality: "good",
+    repFeedback: [],
+    attemptExtremeAngle,
+  };
+}
+
+function updateDownPhaseExtremes(
+  attempt: RepAttemptState,
+  primaryAngle: number
+): RepAttemptState {
+  return {
+    ...attempt,
+    repMinAngle:
+      attempt.repMinAngle === null
+        ? primaryAngle
+        : Math.min(attempt.repMinAngle, primaryAngle),
+    repMaxAngle:
+      attempt.repMaxAngle === null
+        ? primaryAngle
+        : Math.max(attempt.repMaxAngle, primaryAngle),
+  };
+}
+
+function phaseTransition(
+  nextPhase: RepPhase,
+  attempt: RepAttemptState,
+  options?: {
+    readonly completedDurationMs?: number | null;
+    readonly partialRepTriggered?: boolean;
+  }
+): RepPhaseTransition {
+  return {
+    nextPhase,
+    attempt,
+    completedDurationMs: options?.completedDurationMs ?? null,
+    partialRepTriggered: options?.partialRepTriggered ?? false,
+  };
+}
+
+function completeDownPhase(
+  attempt: RepAttemptState,
+  nowMs: number,
+  attemptExtremeAngle: number | null
+): RepPhaseTransition {
+  const durationMs = Math.max(0, nowMs - (attempt.repStartMs ?? nowMs));
+  if (durationMs >= MIN_REP_DURATION_MS) {
+    return phaseTransition(
+      "up",
+      { ...attempt, attemptExtremeAngle },
+      { completedDurationMs: durationMs }
+    );
+  }
+  return phaseTransition("up", clearRepAttempt(attemptExtremeAngle));
+}
+
+function advanceUpStartPhase(
+  prevPhase: RepPhase,
+  prevAttempt: RepAttemptState,
+  thresholds: ExerciseDefinition["repThresholds"],
+  primaryAngle: number,
+  nowMs: number
+): RepPhaseTransition {
+  const { down, up, partialThreshold } = thresholds;
+
+  if (prevPhase === "idle") {
+    if (primaryAngle >= up) return phaseTransition("up", prevAttempt);
+    if (primaryAngle <= down) {
+      return phaseTransition("down", beginRepAttempt(primaryAngle, nowMs));
+    }
+    return phaseTransition(prevPhase, prevAttempt);
+  }
+
+  if (prevPhase === "up") {
+    if (primaryAngle <= down) {
+      return phaseTransition("down", beginRepAttempt(primaryAngle, nowMs));
+    }
+    if (primaryAngle <= partialThreshold) {
+      const attemptExtremeAngle =
+        prevAttempt.attemptExtremeAngle === null
+          ? primaryAngle
+          : Math.min(prevAttempt.attemptExtremeAngle, primaryAngle);
+      return phaseTransition("up", { ...prevAttempt, attemptExtremeAngle });
+    }
+    if (primaryAngle >= up && prevAttempt.attemptExtremeAngle !== null) {
+      return phaseTransition(
+        "up",
+        { ...prevAttempt, attemptExtremeAngle: null },
+        { partialRepTriggered: true }
+      );
+    }
+    return phaseTransition("up", prevAttempt);
+  }
+
+  const updatedAttempt = updateDownPhaseExtremes(prevAttempt, primaryAngle);
+  if (primaryAngle >= up) {
+    return completeDownPhase(
+      updatedAttempt,
+      nowMs,
+      updatedAttempt.attemptExtremeAngle
+    );
+  }
+  return phaseTransition("down", updatedAttempt);
+}
+
+function advanceDownStartPhase(
+  prevPhase: RepPhase,
+  prevAttempt: RepAttemptState,
+  thresholds: ExerciseDefinition["repThresholds"],
+  primaryAngle: number,
+  nowMs: number
+): RepPhaseTransition {
+  const { down, up, partialThreshold } = thresholds;
+
+  if (prevPhase === "idle") {
+    if (primaryAngle <= down) {
+      return phaseTransition("down", beginRepAttempt(primaryAngle, nowMs));
+    }
+    if (primaryAngle >= up) return phaseTransition("up", prevAttempt);
+    return phaseTransition(prevPhase, prevAttempt);
+  }
+
+  if (prevPhase === "up") {
+    if (primaryAngle <= down) {
+      return phaseTransition("down", beginRepAttempt(primaryAngle, nowMs));
+    }
+    return phaseTransition("up", prevAttempt);
+  }
+
+  const updatedAttempt = updateDownPhaseExtremes(prevAttempt, primaryAngle);
+  if (primaryAngle >= up) {
+    return completeDownPhase(updatedAttempt, nowMs, null);
+  }
+  if (primaryAngle >= partialThreshold) {
+    const attemptExtremeAngle =
+      updatedAttempt.attemptExtremeAngle === null
+        ? primaryAngle
+        : Math.max(updatedAttempt.attemptExtremeAngle, primaryAngle);
+    return phaseTransition("down", { ...updatedAttempt, attemptExtremeAngle });
+  }
+  if (primaryAngle <= down && updatedAttempt.attemptExtremeAngle !== null) {
+    return phaseTransition("down", beginRepAttempt(primaryAngle, nowMs), {
+      partialRepTriggered: true,
+    });
+  }
+  return phaseTransition("down", updatedAttempt);
+}
+
+function advanceRepPhase(
+  exercise: ExerciseDefinition,
+  prevPhase: RepPhase,
+  prevAttempt: RepAttemptState,
+  primaryAngle: number,
+  nowMs: number
+): RepPhaseTransition {
+  if (exercise.startPhase === "up") {
+    return advanceUpStartPhase(
+      prevPhase,
+      prevAttempt,
+      exercise.repThresholds,
+      primaryAngle,
+      nowMs
+    );
+  }
+  return advanceDownStartPhase(
+    prevPhase,
+    prevAttempt,
+    exercise.repThresholds,
+    primaryAngle,
+    nowMs
+  );
+}
+
+function recordAttemptViolations(
+  attempt: RepAttemptState,
+  currentQuality: FormQuality,
+  violations: readonly FormViolation[]
+): RepAttemptState {
+  const seen = new Set(attempt.repFeedback);
+  const additions: string[] = [];
+  for (const violation of violations) {
+    if (!seen.has(violation.message)) {
+      seen.add(violation.message);
+      additions.push(violation.message);
+    }
+  }
+
+  return {
+    ...attempt,
+    repWorstQuality: worseQuality(attempt.repWorstQuality, currentQuality),
+    repFeedback:
+      additions.length > 0
+        ? [...attempt.repFeedback, ...additions]
+        : attempt.repFeedback,
+  };
+}
+
+function finalizeCompletedRep(
+  prevMetrics: ActiveWorkoutMetrics,
+  attempt: RepAttemptState,
+  primaryAngle: number,
+  durationMs: number,
+  nowMs: number
+): CompletedRepUpdate {
+  const completedRep: RepRecord = {
+    repNumber: prevMetrics.repCount + 1,
+    quality: attempt.repWorstQuality,
+    minPrimaryAngle: Math.round(
+      Math.min(attempt.repMinAngle ?? primaryAngle, primaryAngle)
+    ),
+    maxPrimaryAngle: Math.round(
+      Math.max(attempt.repMaxAngle ?? primaryAngle, primaryAngle)
+    ),
+    durationMs,
+    completedAtMs: nowMs,
+    feedback: attempt.repFeedback,
+  };
+
+  const repHistory = [...prevMetrics.repHistory, completedRep];
+
+  return {
+    repCount: completedRep.repNumber,
+    goodRepCount:
+      prevMetrics.goodRepCount + (completedRep.quality === "good" ? 1 : 0),
+    repHistory,
+    formScore: computeFormScore(repHistory),
+    attempt: clearRepAttempt(attempt.attemptExtremeAngle),
+    event: { type: "rep_completed", rep: completedRep },
+  };
+}
+
+function emitCooldownCue(
+  activeViolations: readonly FormViolation[],
+  lastCueAtMs: number | null,
+  nowMs: number
+): {
+  readonly event: Extract<TrainerEvent, { type: "form_cue" }> | null;
+  readonly nextLastCueAtMs: number | null;
+} {
+  if (activeViolations.length === 0) {
+    return { event: null, nextLastCueAtMs: lastCueAtMs };
+  }
+
+  const canEmitCue =
+    lastCueAtMs === null || nowMs - lastCueAtMs >= CUE_COOLDOWN_MS;
+  if (!canEmitCue) {
+    return { event: null, nextLastCueAtMs: lastCueAtMs };
+  }
+
+  return {
+    event: { type: "form_cue", violation: activeViolations[0] },
+    nextLastCueAtMs: nowMs,
+  };
+}
+
+function stepActiveLostAthlete(
+  state: Extract<TrainerSessionState, { status: "active" }>,
+  exercise: ExerciseDefinition,
+  partialRepHint: string | null,
+  partialRepHintUntilMs: number | null,
+  nowMs: number
+): TrainerStepOutput {
+  const lostSinceMs = state.lostSinceMs ?? nowMs;
+  const lostMetrics: ActiveWorkoutMetrics = {
+    ...state.metrics,
+    currentQuality: "good",
+    activeViolations: [],
+    partialRepHint,
+    partialRepHintUntilMs,
+    jointAngles: buildEmptyJointAngles(exercise),
+  };
+
+  if (nowMs - lostSinceMs >= ACTIVE_LOST_PAUSE_MS) {
+    return {
+      state: {
+        status: "paused",
+        exerciseId: state.exerciseId,
+        activeSide: state.activeSide,
+        pauseReason: "athlete_lost",
+        metrics: lostMetrics,
+      },
+      events: [],
+    };
+  }
+
+  return {
+    state: {
+      ...state,
+      metrics: lostMetrics,
+      smoothedAngles: {},
+      lastFrameMs: nowMs,
+      lostSinceMs,
+    },
+    events: [],
+  };
+}
+
 function stepActive(
   state: Extract<TrainerSessionState, { status: "active" }>,
   athlete: Detection | null,
@@ -558,50 +897,21 @@ function stepActive(
   const hintExpired =
     prevMetrics.partialRepHintUntilMs !== null &&
     nowMs >= prevMetrics.partialRepHintUntilMs;
-  let partialRepHint = hintExpired ? null : prevMetrics.partialRepHint;
-  let partialRepHintUntilMs = hintExpired
-    ? null
-    : prevMetrics.partialRepHintUntilMs;
+  const baseHint = hintExpired ? null : prevMetrics.partialRepHint;
+  const baseHintUntilMs = hintExpired ? null : prevMetrics.partialRepHintUntilMs;
 
-  const hasValidAthlete =
-    athlete !== null &&
-    athlete.keypoints !== undefined &&
-    athlete.keypoints.length === NUM_POSE_KEYPOINTS;
-
-  if (!hasValidAthlete || athlete === null || !athlete.keypoints) {
-    const lostSinceMs = state.lostSinceMs ?? nowMs;
-    const lostMetrics: ActiveWorkoutMetrics = {
-      ...prevMetrics,
-      currentQuality: "good",
-      activeViolations: [],
-      partialRepHint,
-      partialRepHintUntilMs,
-      jointAngles: buildEmptyJointAngles(exercise),
-    };
-
-    if (nowMs - lostSinceMs >= ACTIVE_LOST_PAUSE_MS) {
-      return {
-        state: {
-          status: "paused",
-          exerciseId: state.exerciseId,
-          activeSide: state.activeSide,
-          pauseReason: "athlete_lost",
-          metrics: lostMetrics,
-        },
-        events: [],
-      };
-    }
-
-    return {
-      state: {
-        ...state,
-        metrics: lostMetrics,
-        smoothedAngles: {},
-        lastFrameMs: nowMs,
-        lostSinceMs,
-      },
-      events: [],
-    };
+  if (
+    athlete === null ||
+    athlete.keypoints === undefined ||
+    athlete.keypoints.length !== NUM_POSE_KEYPOINTS
+  ) {
+    return stepActiveLostAthlete(
+      state,
+      exercise,
+      baseHint,
+      baseHintUntilMs,
+      nowMs
+    );
   }
 
   const dt =
@@ -642,8 +952,8 @@ function stepActive(
           activeDurationMs,
           currentQuality: "good",
           activeViolations: [],
-          partialRepHint,
-          partialRepHintUntilMs,
+          partialRepHint: baseHint,
+          partialRepHintUntilMs: baseHintUntilMs,
           jointAngles,
         },
         smoothedAngles: smoothed,
@@ -654,200 +964,73 @@ function stepActive(
     };
   }
 
-  const { down, up, partialThreshold } = exercise.repThresholds;
-  let nextPhase: RepPhase = prevMetrics.repPhase;
-  let repStartMs = prevMetrics.repStartMs;
-  let repMinAngle = prevMetrics.repMinAngle;
-  let repMaxAngle = prevMetrics.repMaxAngle;
-  let repWorstQuality = prevMetrics.repWorstQuality;
-  let repFeedback = [...prevMetrics.repFeedback];
-  let attemptExtremeAngle = prevMetrics.attemptExtremeAngle;
-  let repCompleted = false;
-  let completedDurationMs = 0;
-  let partialRepTriggered = false;
+  const prevAttempt: RepAttemptState = {
+    repStartMs: prevMetrics.repStartMs,
+    repMinAngle: prevMetrics.repMinAngle,
+    repMaxAngle: prevMetrics.repMaxAngle,
+    repWorstQuality: prevMetrics.repWorstQuality,
+    repFeedback: prevMetrics.repFeedback,
+    attemptExtremeAngle: prevMetrics.attemptExtremeAngle,
+  };
 
-  if (exercise.startPhase === "up") {
-    if (prevMetrics.repPhase === "idle") {
-      if (primaryAngle >= up) {
-        nextPhase = "up";
-      } else if (primaryAngle <= down) {
-        nextPhase = "down";
-        repStartMs = nowMs;
-        repMinAngle = primaryAngle;
-        repMaxAngle = primaryAngle;
-        repWorstQuality = "good";
-        repFeedback = [];
-        attemptExtremeAngle = null;
-      }
-    } else if (prevMetrics.repPhase === "up") {
-      if (primaryAngle <= down) {
-        nextPhase = "down";
-        repStartMs = nowMs;
-        repMinAngle = primaryAngle;
-        repMaxAngle = primaryAngle;
-        repWorstQuality = "good";
-        repFeedback = [];
-        attemptExtremeAngle = null;
-      } else if (primaryAngle <= partialThreshold) {
-        attemptExtremeAngle =
-          attemptExtremeAngle === null
-            ? primaryAngle
-            : Math.min(attemptExtremeAngle, primaryAngle);
-      } else if (primaryAngle >= up && attemptExtremeAngle !== null) {
-        partialRepTriggered = true;
-        attemptExtremeAngle = null;
-      }
-    } else {
-      repMinAngle =
-        repMinAngle === null
-          ? primaryAngle
-          : Math.min(repMinAngle, primaryAngle);
-      repMaxAngle =
-        repMaxAngle === null
-          ? primaryAngle
-          : Math.max(repMaxAngle, primaryAngle);
-
-      if (primaryAngle >= up) {
-        nextPhase = "up";
-        const durationMs = Math.max(0, nowMs - (repStartMs ?? nowMs));
-        if (durationMs >= MIN_REP_DURATION_MS) {
-          repCompleted = true;
-          completedDurationMs = durationMs;
-        } else {
-          repStartMs = null;
-          repMinAngle = null;
-          repMaxAngle = null;
-          repWorstQuality = "good";
-          repFeedback = [];
-        }
-      }
-    }
-  } else {
-    if (prevMetrics.repPhase === "idle") {
-      if (primaryAngle <= down) {
-        nextPhase = "down";
-        repStartMs = nowMs;
-        repMinAngle = primaryAngle;
-        repMaxAngle = primaryAngle;
-        repWorstQuality = "good";
-        repFeedback = [];
-        attemptExtremeAngle = null;
-      } else if (primaryAngle >= up) {
-        nextPhase = "up";
-      }
-    } else if (prevMetrics.repPhase === "up") {
-      if (primaryAngle <= down) {
-        nextPhase = "down";
-        repStartMs = nowMs;
-        repMinAngle = primaryAngle;
-        repMaxAngle = primaryAngle;
-        repWorstQuality = "good";
-        repFeedback = [];
-        attemptExtremeAngle = null;
-      }
-    } else {
-      repMinAngle =
-        repMinAngle === null
-          ? primaryAngle
-          : Math.min(repMinAngle, primaryAngle);
-      repMaxAngle =
-        repMaxAngle === null
-          ? primaryAngle
-          : Math.max(repMaxAngle, primaryAngle);
-
-      if (primaryAngle >= up) {
-        nextPhase = "up";
-        attemptExtremeAngle = null;
-        const durationMs = Math.max(0, nowMs - (repStartMs ?? nowMs));
-        if (durationMs >= MIN_REP_DURATION_MS) {
-          repCompleted = true;
-          completedDurationMs = durationMs;
-        } else {
-          repStartMs = null;
-          repMinAngle = null;
-          repMaxAngle = null;
-          repWorstQuality = "good";
-          repFeedback = [];
-        }
-      } else if (primaryAngle >= partialThreshold) {
-        attemptExtremeAngle =
-          attemptExtremeAngle === null
-            ? primaryAngle
-            : Math.max(attemptExtremeAngle, primaryAngle);
-      } else if (primaryAngle <= down && attemptExtremeAngle !== null) {
-        partialRepTriggered = true;
-        attemptExtremeAngle = null;
-        repStartMs = nowMs;
-        repMinAngle = primaryAngle;
-        repMaxAngle = primaryAngle;
-        repWorstQuality = "good";
-        repFeedback = [];
-      }
-    }
-  }
-
-  const activeViolations = evaluateRules(exercise.rules, jointAngles, nextPhase);
+  const transition = advanceRepPhase(
+    exercise,
+    prevMetrics.repPhase,
+    prevAttempt,
+    primaryAngle,
+    nowMs
+  );
+  const activeViolations = evaluateRules(
+    exercise.rules,
+    jointAngles,
+    transition.nextPhase
+  );
   const currentQuality = qualityFromViolations(activeViolations);
 
-  if (nextPhase === "down" || repCompleted) {
-    repWorstQuality = worseQuality(repWorstQuality, currentQuality);
-    for (const violation of activeViolations) {
-      if (!repFeedback.includes(violation.message)) {
-        repFeedback.push(violation.message);
-      }
-    }
-  }
+  const repCompleted = transition.completedDurationMs !== null;
+  const trackedAttempt =
+    transition.nextPhase === "down" || repCompleted
+      ? recordAttemptViolations(
+          transition.attempt,
+          currentQuality,
+          activeViolations
+        )
+      : transition.attempt;
 
   const events: TrainerEvent[] = [];
   let repCount = prevMetrics.repCount;
   let goodRepCount = prevMetrics.goodRepCount;
   let repHistory = prevMetrics.repHistory;
   let formScore = prevMetrics.formScore;
+  let partialRepHint = baseHint;
+  let partialRepHintUntilMs = baseHintUntilMs;
+  let finalAttempt = trackedAttempt;
 
-  if (repCompleted) {
-    const completedRep: RepRecord = {
-      repNumber: prevMetrics.repCount + 1,
-      quality: repWorstQuality,
-      minPrimaryAngle: Math.round(
-        Math.min(repMinAngle ?? primaryAngle, primaryAngle)
-      ),
-      maxPrimaryAngle: Math.round(
-        Math.max(repMaxAngle ?? primaryAngle, primaryAngle)
-      ),
-      durationMs: completedDurationMs,
-      completedAtMs: nowMs,
-      feedback: repFeedback,
-    };
-
-    repCount = completedRep.repNumber;
-    goodRepCount =
-      prevMetrics.goodRepCount + (completedRep.quality === "good" ? 1 : 0);
-    repHistory = [...prevMetrics.repHistory, completedRep];
-    formScore = computeFormScore(repHistory);
+  if (transition.completedDurationMs !== null) {
+    const completed = finalizeCompletedRep(
+      prevMetrics,
+      trackedAttempt,
+      primaryAngle,
+      transition.completedDurationMs,
+      nowMs
+    );
+    repCount = completed.repCount;
+    goodRepCount = completed.goodRepCount;
+    repHistory = completed.repHistory;
+    formScore = completed.formScore;
     partialRepHint = null;
     partialRepHintUntilMs = null;
-
-    repStartMs = null;
-    repMinAngle = null;
-    repMaxAngle = null;
-    repWorstQuality = "good";
-    repFeedback = [];
-
-    events.push({ type: "rep_completed", rep: completedRep });
-  } else if (partialRepTriggered) {
+    finalAttempt = completed.attempt;
+    events.push(completed.event);
+  } else if (transition.partialRepTriggered) {
     partialRepHint = exercise.partialRepMessage;
     partialRepHintUntilMs = nowMs + PARTIAL_REP_DISPLAY_MS;
     events.push({ type: "partial_rep", message: exercise.partialRepMessage });
   }
 
-  let nextLastCueAtMs = state.lastCueAtMs;
-  if (activeViolations.length > 0) {
-    const canEmitCue =
-      state.lastCueAtMs === null || nowMs - state.lastCueAtMs >= CUE_COOLDOWN_MS;
-    if (canEmitCue) {
-      events.push({ type: "form_cue", violation: activeViolations[0] });
-      nextLastCueAtMs = nowMs;
-    }
+  const cue = emitCooldownCue(activeViolations, state.lastCueAtMs, nowMs);
+  if (cue.event !== null) {
+    events.push(cue.event);
   }
 
   return {
@@ -855,7 +1038,7 @@ function stepActive(
       ...state,
       activeSide,
       metrics: {
-        repPhase: nextPhase,
+        repPhase: transition.nextPhase,
         repCount,
         goodRepCount,
         formScore,
@@ -866,17 +1049,12 @@ function stepActive(
         jointAngles,
         repHistory,
         activeDurationMs,
-        repStartMs,
-        repMinAngle,
-        repMaxAngle,
-        repWorstQuality,
-        repFeedback,
-        attemptExtremeAngle,
+        ...finalAttempt,
       },
       smoothedAngles: smoothed,
       lastFrameMs: nowMs,
       lostSinceMs: null,
-      lastCueAtMs: nextLastCueAtMs,
+      lastCueAtMs: cue.nextLastCueAtMs,
     },
     events,
   };

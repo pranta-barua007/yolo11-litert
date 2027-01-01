@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { DepthGauge } from "@/features/formcheck/components/depth-gauge";
+import { REP_PHASE_META } from "@/features/formcheck/components/phase-meta";
 import { formatSetDuration } from "@/features/formcheck/lib/format";
 import type {
   BodySide,
@@ -28,30 +29,6 @@ interface RepCounterProps {
   isPaused?: boolean;
 }
 
-const PHASE_META: Readonly<
-  Record<
-    RepPhase,
-    {
-      readonly label: string;
-      readonly badgeClassName: string;
-    }
-  >
-> = {
-  idle: {
-    label: "Ready",
-    badgeClassName: "border-border bg-muted text-muted-foreground",
-  },
-  up: {
-    label: "Up",
-    badgeClassName:
-      "border-status-ready/30 bg-status-ready/15 text-status-ready",
-  },
-  down: {
-    label: "Down",
-    badgeClassName: "border-status-pose/30 bg-status-pose/15 text-status-pose",
-  },
-};
-
 export function RepCounter({
   exercise,
   reps,
@@ -61,7 +38,7 @@ export function RepCounter({
   primaryAngle,
   isPaused = false,
 }: RepCounterProps) {
-  const phaseMeta = PHASE_META[phase];
+  const phaseMeta = REP_PHASE_META[phase];
 
   return (
     <Card size="sm">
