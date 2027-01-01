@@ -32,12 +32,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatSetDuration } from "@/features/formcheck/format";
+import { formatSetDuration } from "@/features/formcheck/lib/format";
 import type {
   ActiveWorkoutMetrics,
   ExerciseDefinition,
   FormQuality,
-} from "@/features/formcheck/types";
+} from "@/features/formcheck/lib/types";
 import { cn } from "@/lib/utils";
 
 interface SessionSummaryProps {
@@ -96,8 +96,10 @@ export function SessionSummary({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">{exercise.name} Set Debrief</CardTitle>
-        <CardDescription>
+        <CardTitle className="text-lg text-balance">
+          {exercise.name} Set Debrief
+        </CardTitle>
+        <CardDescription className="text-pretty">
           Review your form score, completed repetitions, and per-rep range of
           motion.
         </CardDescription>
@@ -167,7 +169,7 @@ export function SessionSummary({
           </div>
 
           {hasReps ? (
-            <ScrollArea className="max-h-72 rounded-2xl border border-border">
+            <ScrollArea className="max-h-72 overscroll-contain rounded-2xl border border-border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -218,8 +220,8 @@ export function SessionSummary({
                     aria-hidden="true"
                   />
                 </EmptyMedia>
-                <EmptyTitle>No completed reps</EmptyTitle>
-                <EmptyDescription>
+                <EmptyTitle className="text-balance">No completed reps</EmptyTitle>
+                <EmptyDescription className="text-pretty">
                   Complete at least one full repetition through the target{" "}
                   {exercise.primaryJoint.label.toLowerCase()} range to log
                   per-rep metrics.
@@ -231,7 +233,11 @@ export function SessionSummary({
       </CardContent>
 
       <CardFooter className="flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={onNextSet}>
+        <Button
+          type="button"
+          onClick={onNextSet}
+          className="touch-manipulation"
+        >
           <HugeiconsIcon
             icon={RotateCcwIcon}
             strokeWidth={2}
@@ -240,7 +246,12 @@ export function SessionSummary({
           />
           Start Next Set
         </Button>
-        <Button type="button" variant="outline" onClick={onChangeExercise}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onChangeExercise}
+          className="touch-manipulation"
+        >
           <HugeiconsIcon
             icon={Dumbbell01Icon}
             strokeWidth={2}
