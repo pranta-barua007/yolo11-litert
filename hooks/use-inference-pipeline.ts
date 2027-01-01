@@ -19,16 +19,31 @@ import type {
 
 export type MediaMode = "idle" | "image" | "camera";
 
+export interface OverlaySnapshot {
+  detections: Detection[];
+  maskPixels: Uint8ClampedArray | null;
+  maskWidth: number;
+  maskHeight: number;
+  width: number;
+  height: number;
+}
+
 export interface UseInferencePipelineOptions {
   runtimeState: ModelRuntimeState;
   config: InferenceConfig;
-  imageRef: RefObject<HTMLImageElement | null>;
+  imageRef?: RefObject<HTMLImageElement | null>;
   videoRef: RefObject<HTMLVideoElement | null>;
   canvasRef: RefObject<HTMLCanvasElement | null>;
   isStreaming: boolean;
   selectedDetectionIndex?: number | null;
   selectedKeypointIndex?: number | null;
   onDetections?: (result: InferenceResult) => void;
+  renderOverlay?: (
+    ctx: CanvasRenderingContext2D,
+    snapshot: OverlaySnapshot,
+    width: number,
+    height: number
+  ) => void;
   onAfterDraw?: (
     ctx: CanvasRenderingContext2D,
     detections: Detection[],
@@ -54,15 +69,6 @@ export interface UseInferencePipelineResult {
   saveCompositeImage: () => boolean;
 }
 
-interface OverlaySnapshot {
-  detections: Detection[];
-  maskPixels: Uint8ClampedArray | null;
-  maskWidth: number;
-  maskHeight: number;
-  width: number;
-  height: number;
-}
-
 const EMPTY_DETECTIONS: Detection[] = [];
 
 function formatInferenceError(error: unknown): string {
@@ -85,6 +91,7 @@ export function useInferencePipeline(
     selectedDetectionIndex = null,
     selectedKeypointIndex = null,
     onDetections,
+    renderOverlay,
     onAfterDraw,
     onFrameComplete,
   } = options;
@@ -124,6 +131,7 @@ export function useInferencePipeline(
   );
   const selectedKeypointIndexRef = useRef<number | null>(selectedKeypointIndex);
   const onDetectionsRef = useRef(onDetections);
+  const renderOverlayRef = useRef(renderOverlay);
   const onAfterDrawRef = useRef(onAfterDraw);
   const onFrameCompleteRef = useRef(onFrameComplete);
 
@@ -164,6 +172,10 @@ export function useInferencePipeline(
   useEffect(() => {
     onDetectionsRef.current = onDetections;
   }, [onDetections]);
+
+  useEffect(() => {
+    renderOverlayRef.current = renderOverlay;
+  }, [renderOverlay]);
 
   useEffect(() => {
     onAfterDrawRef.current = onAfterDraw;
@@ -208,6 +220,11 @@ export function useInferencePipeline(
       if (!ctx) return;
 
       ctx.clearRect(0, 0, snapshot.width, snapshot.height);
+
+      if (renderOverlayRef.current) {
+        renderOverlayRef.current(ctx, snapshot, snapshot.width, snapshot.height);
+        return;
+      }
 
       if (
         snapshot.maskPixels &&
@@ -335,7 +352,7 @@ export function useInferencePipeline(
           break;
         }
 
-        const img = imageRef.current;
+        const img = imageRef?.current;
         if (
           !img ||
           !img.complete ||
@@ -505,7 +522,7 @@ export function useInferencePipeline(
       return;
     }
 
-    const img = imageRef.current;
+    const img = imageRef?.current;
     if (!img) return;
 
     let cancelled = false;
@@ -556,6 +573,7 @@ export function useInferencePipeline(
 
     let cancelled = false;
     let rafId = 0;
+    let lastRecordedVideoTime = -1;
     const client = getLiteRtClient();
 
     snapshotRef.current = null;
@@ -570,10 +588,17 @@ export function useInferencePipeline(
       const video = videoRef.current;
       if (
         !video ||
+        video.paused ||
+        video.ended ||
         video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA ||
         video.videoWidth === 0 ||
         video.videoHeight === 0
       ) {
+        return;
+      }
+
+      const isRecordedVideo = video.srcObject === null;
+      if (isRecordedVideo && video.currentTime === lastRecordedVideoTime) {
         return;
       }
 
@@ -585,6 +610,10 @@ export function useInferencePipeline(
         readyInputHeight
       );
       if (!rgbaBuffer) return;
+
+      if (isRecordedVideo) {
+        lastRecordedVideoTime = video.currentTime;
+      }
 
       busyRef.current = true;
 
@@ -687,7 +716,7 @@ export function useInferencePipeline(
       width = videoRef.current.videoWidth;
       height = videoRef.current.videoHeight;
     } else if (
-      imageRef.current &&
+      imageRef?.current &&
       imageRef.current.complete &&
       imageRef.current.naturalWidth > 0 &&
       imageRef.current.naturalHeight > 0
