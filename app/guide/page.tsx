@@ -134,10 +134,10 @@ const CUSTOMIZATION_MAP = [
       "Register new bundled .tflite files in BUILT_IN_MODELS or change default thresholds.",
   },
   {
-    file: "features/formcheck/exercises.ts",
+    file: "features/formcheck/lib/exercises/",
     role: "Exercise registry, visual setup guides, auto-side joint definitions, starting pose validation, and biomechanical rules",
     change:
-      "Add workouts to EXERCISES or tune starting posture checks, rep thresholds, and form cues.",
+      "Add an exercise file in features/formcheck/lib/exercises/ and register it in index.ts.",
   },
   {
     file: "lib/litert/engine.ts",
