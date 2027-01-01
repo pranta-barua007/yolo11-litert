@@ -13,6 +13,7 @@ const CAMERA_STORAGE_KEY = "yolo-litert-camera-device-id";
 export interface CameraDevice {
   deviceId: string;
   label: string;
+  hasLabel: boolean;
 }
 
 export interface UseCameraOptions {
@@ -73,10 +74,14 @@ function writeStoredDeviceId(deviceId: string): void {
 
 function mapVideoInputs(devices: readonly MediaDeviceInfo[]): CameraDevice[] {
   const videoInputs = devices.filter((device) => device.kind === "videoinput");
-  return videoInputs.map((device, index) => ({
-    deviceId: device.deviceId,
-    label: device.label.trim() || `Camera ${index + 1}`,
-  }));
+  return videoInputs.map((device, index) => {
+    const trimmed = device.label.trim();
+    return {
+      deviceId: device.deviceId,
+      label: trimmed || `Camera ${index + 1}`,
+      hasLabel: trimmed.length > 0,
+    };
+  });
 }
 
 function formatCameraError(error: unknown): string {
