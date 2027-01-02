@@ -35,7 +35,6 @@ interface MobileCoachingStripProps {
   activePrimaryAngle: number | null;
   onSelectExercise: (exerciseId: ExerciseId) => void;
   onOpenGuide: (exerciseId: ExerciseId) => void;
-  onSkipCountdown: () => void;
   onPauseSet: () => void;
   onResumeSet: () => void;
   onFinishSet: () => void;
@@ -74,7 +73,7 @@ function getCompactStatusBanner(options: {
     return {
       className: "border-border bg-muted/60 text-foreground",
       icon: Activity01Icon,
-      text: "Keep your working joints inside the frame.",
+      text: "Keep your working joints in view.",
       angleBadge: null,
     };
   }
@@ -119,7 +118,6 @@ export function MobileCoachingStrip({
   activePrimaryAngle,
   onSelectExercise,
   onOpenGuide,
-  onSkipCountdown,
   onPauseSet,
   onResumeSet,
   onFinishSet,
@@ -211,8 +209,8 @@ export function MobileCoachingStrip({
         aria-live="polite"
         className="flex shrink-0 flex-col gap-2.5 rounded-3xl border border-border bg-card p-3 lg:hidden"
       >
-        <div className="flex items-center justify-between gap-2">
-          <p className="min-w-0 flex-1 text-sm font-medium text-foreground">
+        <div className="flex min-h-10 items-center justify-between gap-2">
+          <p className="min-w-0 flex-1 text-sm leading-5 font-medium text-pretty text-foreground">
             {isCountdown
               ? `Starting in ${sessionState.secondsRemaining}…`
               : sessionState.readiness.primaryPrompt}
@@ -260,23 +258,6 @@ export function MobileCoachingStrip({
         </div>
 
         <Progress value={holdPercent} aria-label="Hold steady progress" />
-
-        {isCountdown ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={onSkipCountdown}
-            className="w-full touch-manipulation"
-          >
-            <HugeiconsIcon
-              icon={PlayIcon}
-              strokeWidth={2}
-              data-icon="inline-start"
-              aria-hidden="true"
-            />
-            <span>Start Now</span>
-          </Button>
-        ) : null}
       </div>
     );
   }
@@ -360,18 +341,18 @@ export function MobileCoachingStrip({
         <Alert
           role="status"
           aria-live="polite"
-          className={cn("py-2.5", statusBanner.className)}
+          className={cn("items-center py-2.5", statusBanner.className)}
         >
           <HugeiconsIcon
             icon={statusBanner.icon}
             strokeWidth={2}
             aria-hidden="true"
           />
-          <AlertTitle className="truncate text-xs text-foreground">
+          <AlertTitle className="flex min-h-8 items-center text-xs leading-4 text-pretty text-foreground">
             {statusBanner.text}
           </AlertTitle>
           {statusBanner.angleBadge ? (
-            <AlertAction className="top-2">
+            <AlertAction className="top-1/2 -translate-y-1/2">
               <Badge
                 variant="outline"
                 className="font-mono tabular-nums text-foreground"
