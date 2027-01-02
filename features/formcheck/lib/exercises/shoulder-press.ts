@@ -53,13 +53,12 @@ export const SHOULDER_PRESS_EXERCISE: ExerciseDefinition = {
     {
       jointId: "hip",
       minAngle: 150,
-      instruction: "Stand tall with your torso upright and core braced.",
+      instruction: "Stand tall with your core braced.",
     },
     {
       jointId: "elbow",
       maxAngle: 115,
-      instruction:
-        "Bring your hands to shoulder height in the rack position to begin.",
+      instruction: "Hold hands at shoulder height to begin.",
     },
   ],
   repThresholds: {
@@ -67,7 +66,7 @@ export const SHOULDER_PRESS_EXERCISE: ExerciseDefinition = {
     up: 155,
     partialThreshold: 130,
   },
-  partialRepMessage: "Press all the way overhead to full lockout.",
+  partialRepMessage: "Press straight overhead to full lockout.",
   rules: [
     {
       joint: "shoulder",
