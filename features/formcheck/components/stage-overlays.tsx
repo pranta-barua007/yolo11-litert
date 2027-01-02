@@ -371,8 +371,8 @@ export function StageBottomBanner({
           isFullscreen ? "flex" : "hidden lg:flex"
         )}
       >
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-medium">
+        <div className="flex min-h-10 items-center justify-between gap-3">
+          <p className="min-w-0 flex-1 text-sm leading-5 font-medium text-pretty">
             {sessionState.readiness.primaryPrompt}
           </p>
           <Badge
