@@ -10,6 +10,7 @@ import {
   MAX_VIDEO_FILE_BYTES,
   PARTIAL_REP_DISPLAY_MS,
   READINESS_HOLD_MS,
+  READINESS_PROMPT_DWELL_MS,
   RECORDED_VIDEO_TIMING,
 } from "./constants";
 import {
@@ -341,6 +342,93 @@ describe("trainer session lifecycle", () => {
     assert.equal(skipped.state.status, "active");
     assert.deepEqual(skipped.events, [{ type: "set_started" }]);
   });
+
+  it("holds failing readiness prompts during promptDwellMs while promoting ready state immediately", () => {
+    const standing = squatPose("right", 172, 170);
+    const tooFar = makeDetection(standing.keypoints!, [280, 180, 80, 120]);
+    const missingAnkleKps = standing.keypoints!.map((kp, idx) =>
+      idx === 16 ? { ...kp, score: 0.1 } : kp
+    );
+    const missingAnkle = makeDetection(missingAnkleKps, [240, 70, 150, 340]);
+
+    let state = startCalibration("squat");
+
+    state = stepTrainerFrame({
+      state,
+      athlete: tooFar,
+      frameWidth: FRAME_W,
+      frameHeight: FRAME_H,
+      nowMs: 1000,
+      timing: LIVE_CAMERA_TIMING,
+    }).state;
+    assert.equal(state.status, "calibrating");
+    assert.equal(
+      state.readiness.primaryPrompt,
+      "Move closer to fill more of the frame."
+    );
+
+    state = stepTrainerFrame({
+      state,
+      athlete: missingAnkle,
+      frameWidth: FRAME_W,
+      frameHeight: FRAME_H,
+      nowMs: 1000 + READINESS_PROMPT_DWELL_MS - 50,
+      timing: LIVE_CAMERA_TIMING,
+    }).state;
+    assert.equal(state.status, "calibrating");
+    assert.equal(
+      state.readiness.primaryPrompt,
+      "Move closer to fill more of the frame."
+    );
+
+    state = stepTrainerFrame({
+      state,
+      athlete: missingAnkle,
+      frameWidth: FRAME_W,
+      frameHeight: FRAME_H,
+      nowMs: 1000 + READINESS_PROMPT_DWELL_MS,
+      timing: LIVE_CAMERA_TIMING,
+    }).state;
+    assert.equal(state.status, "calibrating");
+    assert.equal(
+      state.readiness.primaryPrompt,
+      "Step back to show your right ankle."
+    );
+
+    state = stepTrainerFrame({
+      state,
+      athlete: standing,
+      frameWidth: FRAME_W,
+      frameHeight: FRAME_H,
+      nowMs: 1000 + READINESS_PROMPT_DWELL_MS + 30,
+      timing: LIVE_CAMERA_TIMING,
+    }).state;
+    assert.equal(state.status, "calibrating");
+    assert.equal(state.readiness.isReady, true);
+    assert.equal(state.readiness.primaryPrompt, "Hold steady…");
+
+    const fileCal = stepTrainerFrame({
+      state: startCalibration("squat"),
+      athlete: tooFar,
+      frameWidth: FRAME_W,
+      frameHeight: FRAME_H,
+      nowMs: 0,
+      timing: RECORDED_VIDEO_TIMING,
+    }).state;
+    const fileSwitched = stepTrainerFrame({
+      state: fileCal,
+      athlete: missingAnkle,
+      frameWidth: FRAME_W,
+      frameHeight: FRAME_H,
+      nowMs: 40,
+      timing: RECORDED_VIDEO_TIMING,
+    }).state;
+    assert.equal(fileSwitched.status, "calibrating");
+    assert.equal(
+      fileSwitched.readiness.primaryPrompt,
+      "Step back to show your right ankle."
+    );
+  });
 });
 
 describe("trainer exercise biomechanics", () => {
@@ -457,7 +545,7 @@ describe("trainer exercise biomechanics", () => {
     assert.equal(formCues.length, 1);
     assert.equal(
       formCues[0].violation.message,
-      "Keep your chest up. Avoid leaning too far forward."
+      "Keep your chest up and torso upright."
     );
 
     const cueAfterCooldown = stepTrainerFrame({
@@ -481,7 +569,7 @@ describe("trainer exercise biomechanics", () => {
     assert.equal(finishLeanRep.state.metrics.goodRepCount, 1);
     assert.equal(finishLeanRep.state.metrics.repHistory[1].quality, "warning");
     assert.deepEqual(finishLeanRep.state.metrics.repHistory[1].feedback, [
-      "Keep your chest up. Avoid leaning too far forward.",
+      "Keep your chest up and torso upright.",
     ]);
   });
 
@@ -601,7 +689,7 @@ describe("trainer exercise biomechanics", () => {
       backToRack.events.some(
         (e) =>
           e.type === "partial_rep" &&
-          e.message === "Press all the way overhead to full lockout."
+          e.message === "Press straight overhead to full lockout."
       )
     );
 

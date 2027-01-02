@@ -8,6 +8,7 @@ export const SIDE_HYSTERESIS_MARGIN = 0.15;
 export const FRAME_EDGE_MARGIN_RATIO = 0.03;
 
 export const READINESS_HOLD_MS = 1200;
+export const READINESS_PROMPT_DWELL_MS = 350;
 export const COUNTDOWN_STEP_MS = 1000;
 export const COUNTDOWN_SECONDS = 3;
 export const ACTIVE_LOST_PAUSE_MS = 2000;
@@ -33,11 +34,13 @@ export const QUALITY_RANK: Readonly<Record<FormQuality, number>> = {
 export const LIVE_CAMERA_TIMING: SessionTimingConfig = {
   holdMs: READINESS_HOLD_MS,
   countdownSeconds: COUNTDOWN_SECONDS,
+  promptDwellMs: READINESS_PROMPT_DWELL_MS,
 };
 
 export const RECORDED_VIDEO_TIMING: SessionTimingConfig = {
   holdMs: 0,
   countdownSeconds: 0,
+  promptDwellMs: 0,
 };
 
 export const DEFAULT_AUDIO_MODE: AudioMode = "voice";

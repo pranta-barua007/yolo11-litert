@@ -23,6 +23,7 @@ export type BoundingBox = readonly [number, number, number, number];
 export interface SessionTimingConfig {
   readonly holdMs: number;
   readonly countdownSeconds: number;
+  readonly promptDwellMs: number;
 }
 
 export interface SymmetricJointDef {
@@ -179,6 +180,7 @@ export type TrainerSessionState =
       readonly activeSide: BodySide | null;
       readonly readiness: ReadinessReport;
       readonly holdStartMs: number | null;
+      readonly promptChangedAtMs: number | null;
       readonly smoothedAngles: Readonly<Record<string, number>>;
       readonly resumeMetrics: ActiveWorkoutMetrics | null;
     }

@@ -30,6 +30,7 @@ import type {
   FormRule,
   FormViolation,
   PauseReason,
+  ReadinessReport,
   RepPhase,
   RepRecord,
   SessionTimingConfig,
@@ -227,6 +228,7 @@ export function startCalibration(
     activeSide: previousSide,
     readiness,
     holdStartMs: null,
+    promptChangedAtMs: null,
     smoothedAngles: {},
     resumeMetrics,
   };
@@ -372,6 +374,44 @@ function measureAndSmooth(
   return { detectedSide, smoothed, jointAngles };
 }
 
+function applyFailingPromptDwell(
+  prevState: Extract<TrainerSessionState, { status: "calibrating" }>,
+  nextReport: ReadinessReport,
+  nowMs: number,
+  promptDwellMs: number
+): {
+  readonly readiness: ReadinessReport;
+  readonly promptChangedAtMs: number;
+} {
+  if (
+    promptDwellMs <= 0 ||
+    prevState.readiness.isReady ||
+    prevState.promptChangedAtMs === null
+  ) {
+    return { readiness: nextReport, promptChangedAtMs: nowMs };
+  }
+
+  if (nextReport.primaryPrompt === prevState.readiness.primaryPrompt) {
+    return {
+      readiness: nextReport,
+      promptChangedAtMs: prevState.promptChangedAtMs,
+    };
+  }
+
+  const elapsedMs = nowMs - prevState.promptChangedAtMs;
+  if (elapsedMs >= 0 && elapsedMs < promptDwellMs) {
+    return {
+      readiness: {
+        ...nextReport,
+        primaryPrompt: prevState.readiness.primaryPrompt,
+      },
+      promptChangedAtMs: prevState.promptChangedAtMs,
+    };
+  }
+
+  return { readiness: nextReport, promptChangedAtMs: nowMs };
+}
+
 function stepCalibrating(
   state: Extract<TrainerSessionState, { status: "calibrating" }>,
   athlete: Detection | null,
@@ -402,12 +442,19 @@ function stepCalibrating(
   });
 
   if (!baseReport.isReady || baseReport.activeSide === null) {
+    const stabilized = applyFailingPromptDwell(
+      state,
+      baseReport,
+      nowMs,
+      timing.promptDwellMs
+    );
     return {
       state: {
         ...state,
-        activeSide: baseReport.activeSide,
-        readiness: baseReport,
+        activeSide: stabilized.readiness.activeSide,
+        readiness: stabilized.readiness,
         holdStartMs: null,
+        promptChangedAtMs: stabilized.promptChangedAtMs,
         smoothedAngles: smoothed,
       },
       events: [],
@@ -459,6 +506,7 @@ function stepCalibrating(
       activeSide: baseReport.activeSide,
       readiness,
       holdStartMs,
+      promptChangedAtMs: null,
       smoothedAngles: smoothed,
     },
     events: [],
@@ -501,6 +549,7 @@ function stepCountdown(
         activeSide: readiness.activeSide,
         readiness: { ...readiness, holdProgress: 0 },
         holdStartMs: null,
+        promptChangedAtMs: nowMs,
         smoothedAngles: smoothed,
         resumeMetrics: state.resumeMetrics,
       },

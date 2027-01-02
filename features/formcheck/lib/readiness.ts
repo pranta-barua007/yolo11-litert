@@ -37,11 +37,23 @@ function meanConfidence(
   return total / indices.length;
 }
 
-function formatNameList(names: readonly string[]): string {
-  if (names.length === 0) return "";
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return `${names[0]} and ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+function stripSidePrefix(name: string): string {
+  return name.replace(/^(Left|Right)\s+/i, "").toLowerCase();
+}
+
+function formatMissingJointsPrompt(
+  missingNames: readonly string[],
+  activeSide: BodySide
+): string {
+  if (missingNames.length === 1) {
+    return `Step back to show your ${activeSide} ${stripSidePrefix(missingNames[0])}.`;
+  }
+  if (missingNames.length === 2) {
+    const first = stripSidePrefix(missingNames[0]);
+    const second = stripSidePrefix(missingNames[1]);
+    return `Step back to show your ${activeSide} ${first} and ${second}.`;
+  }
+  return "Step back to bring your body into view.";
 }
 
 export function detectActiveSide(
@@ -108,7 +120,7 @@ export function evaluateReadiness(
         id: "athlete_detected",
         label: "Athlete detected",
         passed: false,
-        guidance: "Step into view so the camera can lock onto you.",
+        guidance: "Step into view so the camera locks on.",
       },
       {
         id: "framing",
@@ -120,7 +132,7 @@ export function evaluateReadiness(
         id: "joints_visible",
         label: "Key joints visible",
         passed: false,
-        guidance: "Move into view so your key joints are clearly tracked.",
+        guidance: "Move into view so your joints are tracked.",
       },
       {
         id: "starting_posture",
@@ -188,15 +200,14 @@ export function evaluateReadiness(
       id: "framing",
       label: "Framing",
       passed: false,
-      guidance: "Move closer to the camera so you fill more of the frame.",
+      guidance: "Move closer to fill more of the frame.",
     };
   } else if (hasClippedJoint) {
     framingCheck = {
       id: "framing",
       label: "Framing",
       passed: false,
-      guidance:
-        "Step back and center yourself so your full body stays inside the frame.",
+      guidance: "Step back and center your full body.",
     };
   } else {
     framingCheck = {
@@ -213,7 +224,7 @@ export function evaluateReadiness(
       id: "joints_visible",
       label: "Key joints visible",
       passed: false,
-      guidance: "Turn slightly so your working side is visible to the camera.",
+      guidance: "Turn slightly so your side faces the camera.",
     };
   } else {
     const missingNames: string[] = [];
@@ -224,12 +235,11 @@ export function evaluateReadiness(
     }
 
     if (missingNames.length > 0) {
-      const verb = missingNames.length === 1 ? "is" : "are";
       jointsCheck = {
         id: "joints_visible",
         label: "Key joints visible",
         passed: false,
-        guidance: `Step back so your ${formatNameList(missingNames)} ${verb} visible.`,
+        guidance: formatMissingJointsPrompt(missingNames, activeSide),
       };
     } else {
       jointsCheck = {
@@ -238,8 +248,8 @@ export function evaluateReadiness(
         passed: true,
         guidance:
           activeSide === "left"
-            ? "Left side joints clearly tracked."
-            : "Right side joints clearly tracked.",
+            ? "Left side joints tracked."
+            : "Right side joints tracked.",
       };
     }
   }

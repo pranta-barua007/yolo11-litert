@@ -226,7 +226,7 @@ describe("readiness pose validation", () => {
       previousSide: null,
     });
     assert.equal(clippedReport.checks[1].passed, false);
-    assert.match(clippedReport.primaryPrompt, /inside the frame/i);
+    assert.match(clippedReport.primaryPrompt, /center your full body/i);
 
     const missingAnkleKps = buildSquatKeypoints("left", 172, 170);
     missingAnkleKps[15] = { ...missingAnkleKps[15], score: 0.12 };
@@ -239,7 +239,43 @@ describe("readiness pose validation", () => {
     });
     assert.equal(missingAnkle.checks[2].id, "joints_visible");
     assert.equal(missingAnkle.checks[2].passed, false);
-    assert.match(missingAnkle.primaryPrompt, /Left Ankle/);
+    assert.equal(
+      missingAnkle.primaryPrompt,
+      "Step back to show your left ankle."
+    );
+
+    const missingTwoKps = buildSquatKeypoints("right", 172, 170);
+    missingTwoKps[14] = { ...missingTwoKps[14], score: 0.12 };
+    missingTwoKps[16] = { ...missingTwoKps[16], score: 0.12 };
+    const missingTwo = evaluateReadiness({
+      athlete: makeDetection(missingTwoKps, [250, 70, 140, 340]),
+      exercise: squat,
+      frameWidth,
+      frameHeight,
+      previousSide: "right",
+    });
+    assert.equal(missingTwo.checks[2].passed, false);
+    assert.equal(
+      missingTwo.primaryPrompt,
+      "Step back to show your right knee and ankle."
+    );
+
+    const missingThreeKps = buildSquatKeypoints("right", 172, 170);
+    missingThreeKps[12] = { ...missingThreeKps[12], score: 0.12 };
+    missingThreeKps[14] = { ...missingThreeKps[14], score: 0.12 };
+    missingThreeKps[16] = { ...missingThreeKps[16], score: 0.12 };
+    const missingThree = evaluateReadiness({
+      athlete: makeDetection(missingThreeKps, [250, 70, 140, 340]),
+      exercise: squat,
+      frameWidth,
+      frameHeight,
+      previousSide: "right",
+    });
+    assert.equal(missingThree.checks[2].passed, false);
+    assert.equal(
+      missingThree.primaryPrompt,
+      "Step back to bring your body into view."
+    );
 
     const bentKnees = makeDetection(
       buildSquatKeypoints("right", 125, 165),
@@ -330,7 +366,7 @@ describe("readiness pose validation", () => {
       previousSide: "right",
     });
     assert.equal(armsUpReport.checks[3].passed, false);
-    assert.match(armsUpReport.primaryPrompt, /rack position/i);
+    assert.match(armsUpReport.primaryPrompt, /shoulder height/i);
 
     const leaningBack = makeDetection(
       buildShoulderPressKeypoints("left", 92, 85, 135),
@@ -344,6 +380,27 @@ describe("readiness pose validation", () => {
       previousSide: null,
     });
     assert.equal(leanReport.checks[3].passed, false);
-    assert.match(leanReport.primaryPrompt, /torso upright/i);
+    assert.match(leanReport.primaryPrompt, /core braced/i);
+  });
+
+  it("keeps every live exercise start-pose and coaching message within 45 characters", () => {
+    for (const exercise of Object.values(EXERCISES)) {
+      for (const req of exercise.startPose) {
+        assert.ok(
+          req.instruction.length <= 45,
+          `${exercise.id} startPose exceeded 45 chars: ${req.instruction}`
+        );
+      }
+      assert.ok(
+        exercise.partialRepMessage.length <= 45,
+        `${exercise.id} partialRepMessage exceeded 45 chars`
+      );
+      for (const rule of exercise.rules) {
+        assert.ok(
+          rule.message.length <= 45,
+          `${exercise.id} rule exceeded 45 chars: ${rule.message}`
+        );
+      }
+    }
   });
 });

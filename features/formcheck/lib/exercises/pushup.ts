@@ -46,13 +46,12 @@ export const PUSHUP_EXERCISE: ExerciseDefinition = {
     {
       jointId: "body_line",
       minAngle: 155,
-      instruction:
-        "Hold a straight plank with hips aligned between shoulders and ankles.",
+      instruction: "Hold a straight plank with hips level.",
     },
     {
       jointId: "elbow",
       minAngle: 150,
-      instruction: "Lock out your arms in a high plank position to begin.",
+      instruction: "Lock out your arms in a high plank.",
     },
   ],
   repThresholds: {

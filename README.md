@@ -48,13 +48,7 @@ bun run dev
 
 The `.agents/skills/` directory is ignored in `.gitignore` so third-party skill files are not duplicated in Git history. The pinned commits and hashes live in `skills-lock.json`.
 
-Run `bunx --bun skills install` after cloning or whenever `skills-lock.json` changes to restore all 5 project skills into `.agents/skills/`:
-
-- `shadcn` (`shadcn-ui/ui`)
-- `vercel-react-best-practices` (`vercel-labs/agent-skills`)
-- `web-design-guidelines` (`vercel-labs/agent-skills`)
-- `frontend-design` (`anthropics/skills`)
-- `clean-code-principles` (`AsyrafHussin/agent-skills`)
+Run `bunx --bun skills install` after cloning or whenever `skills-lock.json` changes to restore all project skills into `.agents/skills/`.
 
 To add another project skill and update `skills-lock.json`, run:
 
