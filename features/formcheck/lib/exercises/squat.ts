@@ -46,12 +46,12 @@ export const SQUAT_EXERCISE: ExerciseDefinition = {
     {
       jointId: "knee",
       minAngle: 155,
-      instruction: "Stand tall with your knees straight to begin.",
+      instruction: "Stand tall with knees straight.",
     },
     {
       jointId: "hip",
       minAngle: 150,
-      instruction: "Stand upright with your chest tall before squatting.",
+      instruction: "Stand upright with your chest tall.",
     },
   ],
   repThresholds: {
@@ -66,7 +66,7 @@ export const SQUAT_EXERCISE: ExerciseDefinition = {
       phase: "down",
       minAngle: 70,
       severity: "warning",
-      message: "Keep your chest up. Avoid leaning too far forward.",
+      message: "Keep your chest up and torso upright.",
     },
   ],
 };
