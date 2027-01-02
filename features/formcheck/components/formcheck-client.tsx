@@ -708,7 +708,6 @@ export function FormCheckClient() {
             activePrimaryAngle={activePrimaryAngle}
             onSelectExercise={handleSelectExercise}
             onOpenGuide={openGuide}
-            onSkipCountdown={skipActiveCountdown}
             onPauseSet={handlePauseSet}
             onResumeSet={handleResumeSet}
             onFinishSet={handleFinishSet}
